@@ -1,6 +1,8 @@
+import 'dotenv/config';
 import express from 'express';
 import path from 'path';
 import fs from 'fs';
+import nodemailer from 'nodemailer';
 import { createServer as createViteServer } from 'vite';
 import { 
   User, 
@@ -52,7 +54,17 @@ const initialDatabase = {
   transactions: [] as Transaction[],
   cashbook: [] as CashBookEntry[],
   inventory: [] as StockItem[],
-  invoices: [] as Invoice[]
+  invoices: [] as Invoice[],
+  inquiries: [] as Array<{
+    id: string;
+    name: string;
+    contact: string;
+    subject: string;
+    message: string;
+    recipientEmail: string;
+    emailSent: boolean;
+    createdAt: string;
+  }>
 };
 
 // Initialize file database
@@ -81,6 +93,27 @@ function saveDb(data: any) {
 
 // Instantiate db cache
 let db = loadDb();
+if (!Array.isArray(db.inquiries)) {
+  db.inquiries = [];
+}
+
+const DEFAULT_INQUIRY_EMAIL = 'mnomi4884@gmail.com';
+const inquiryRateWindowMs = 10 * 60 * 1000;
+const inquiryRateMax = 10;
+const inquiryRateMap = new Map<string, number[]>();
+
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function stripHeaderNewlines(value: string): string {
+  return value.replace(/[\r\n]+/g, ' ').trim();
+}
 
 // Function to create database backup snapshot before destructive changes or manual saving
 function createBackupSnapshot(
@@ -1323,6 +1356,146 @@ async function startServer() {
     } catch (err: any) {
       return res.status(500).json({ error: err?.message || 'Failed to delete Excel backup file' });
     }
+  });
+
+  // --- Public Support Inquiry Endpoint (Delivers to mnomi4884@gmail.com) ---
+  app.post('/api/inquiries', async (req, res) => {
+    try {
+      const clientIp = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || 'unknown')
+        .split(',')[0]
+        .trim();
+      const now = Date.now();
+      const recentTimestamps = (inquiryRateMap.get(clientIp) || []).filter(
+        (ts) => now - ts < inquiryRateWindowMs
+      );
+      if (recentTimestamps.length >= inquiryRateMax) {
+        return res.status(429).json({
+          error: 'Too many inquiries submitted recently. Please wait a few minutes or call 0322-1758735.'
+        });
+      }
+      recentTimestamps.push(now);
+      inquiryRateMap.set(clientIp, recentTimestamps);
+
+      const rawName = typeof req.body?.name === 'string' ? req.body.name.trim() : '';
+      const rawContact = typeof req.body?.contact === 'string' ? req.body.contact.trim() : '';
+      const rawSubject = typeof req.body?.subject === 'string' ? req.body.subject.trim() : '';
+      const rawMessage = typeof req.body?.message === 'string' ? req.body.message.trim() : '';
+
+      if (!rawName || !rawContact || !rawMessage) {
+        return res.status(400).json({ error: 'Name, contact details, and message are required.' });
+      }
+      if (rawName.length > 120 || rawContact.length > 160 || rawSubject.length > 200 || rawMessage.length > 4000) {
+        return res.status(400).json({ error: 'Input exceeds allowed character length.' });
+      }
+
+      const recipientEmail = (process.env.INQUIRY_TO_EMAIL || DEFAULT_INQUIRY_EMAIL).trim() || DEFAULT_INQUIRY_EMAIL;
+      const safeSubject = stripHeaderNewlines(
+        rawSubject || `Meezan Flow Inquiry from ${rawName}`
+      );
+      const isReplyEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(stripHeaderNewlines(rawContact));
+      const createdAt = new Date().toISOString();
+
+      let emailSent = false;
+      const smtpUser = process.env.SMTP_USER?.trim() || '';
+      const smtpPass = process.env.SMTP_PASS?.trim() || '';
+      const rawSmtpHost = process.env.SMTP_HOST?.trim() || '';
+      const isValidHostname = /^[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(rawSmtpHost);
+      const smtpHost = isValidHostname ? rawSmtpHost : 'smtp.gmail.com';
+      const parsedPort = Number(process.env.SMTP_PORT);
+      const smtpPort = Number.isFinite(parsedPort) && parsedPort > 0 && parsedPort <= 65535 ? parsedPort : 465;
+
+      if (rawSmtpHost && !isValidHostname) {
+        console.warn(`Invalid SMTP_HOST "${rawSmtpHost}" ignored; defaulting to smtp.gmail.com.`);
+      }
+
+      if (smtpUser && smtpUser.includes('@') && smtpPass) {
+        try {
+          const transporter = nodemailer.createTransport({
+            host: smtpHost,
+            port: smtpPort,
+            secure: smtpPort === 465,
+            auth: {
+              user: smtpUser,
+              pass: smtpPass
+            }
+          });
+
+          const textBody = [
+            'New Inquiry from Meezan Flow Support Form',
+            '----------------------------------------',
+            `Name: ${rawName}`,
+            `Contact: ${rawContact}`,
+            `Subject: ${safeSubject}`,
+            `Time: ${createdAt}`,
+            '',
+            'Message:',
+            rawMessage
+          ].join('\n');
+
+          const htmlBody = `
+            <div style="font-family: Arial, sans-serif; max-width: 600px; color: #0f172a; line-height: 1.5;">
+              <h2 style="color: #059669; margin-bottom: 12px;">New Meezan Flow Inquiry</h2>
+              <p><strong>Name:</strong> ${escapeHtml(rawName)}</p>
+              <p><strong>Contact:</strong> ${escapeHtml(rawContact)}</p>
+              <p><strong>Subject:</strong> ${escapeHtml(safeSubject)}</p>
+              <p><strong>Submitted:</strong> ${escapeHtml(createdAt)}</p>
+              <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 16px 0;" />
+              <p style="white-space: pre-wrap;">${escapeHtml(rawMessage)}</p>
+            </div>
+          `;
+
+          await transporter.sendMail({
+            from: `"Meezan Flow Inquiries" <${smtpUser}>`,
+            to: recipientEmail,
+            ...(isReplyEmail ? { replyTo: stripHeaderNewlines(rawContact) } : {}),
+            subject: `[Meezan Flow Inquiry] ${safeSubject}`,
+            text: textBody,
+            html: htmlBody
+          });
+          emailSent = true;
+        } catch (mailErr: any) {
+          console.warn(
+            `SMTP email delivery skipped (${mailErr?.code || mailErr?.message || 'transport error'}); inquiry saved locally.`
+          );
+        }
+      }
+
+      const inquiryRecord = {
+        id: 'inq_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6),
+        name: rawName,
+        contact: rawContact,
+        subject: safeSubject,
+        message: rawMessage,
+        recipientEmail,
+        emailSent,
+        createdAt
+      };
+
+      if (!Array.isArray(db.inquiries)) {
+        db.inquiries = [];
+      }
+      db.inquiries.unshift(inquiryRecord);
+      saveDb(db);
+
+      return res.status(201).json({
+        ok: true,
+        saved: true,
+        emailSent,
+        recipient: recipientEmail,
+        id: inquiryRecord.id
+      });
+    } catch (err: any) {
+      console.error('Error handling /api/inquiries:', err);
+      return res.status(500).json({ error: 'Failed to submit inquiry. Please try again.' });
+    }
+  });
+
+  app.get('/api/inquiries', authenticateUser, (req, res) => {
+    const role = (req as any).user?.role;
+    if (role !== 'Owner') {
+      return res.status(403).json({ error: 'Only Owners can view submitted inquiries' });
+    }
+    return res.json(Array.isArray(db.inquiries) ? db.inquiries : []);
   });
 
   // Serve static UI assets under production or use Vite in development mode

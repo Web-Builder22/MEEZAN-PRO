@@ -2,8 +2,30 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Noto+Nastaliq+Urdu:wght@500;700&display=swap" rel="stylesheet" />
     <script>
+      (function() {
+        try {
+          if (localStorage.getItem('theme') !== 'light') {
+            document.documentElement.classList.add('dark');
+          } else {
+            document.documentElement.classList.remove('dark');
+          }
+          var savedLang = localStorage.getItem('lang');
+          if (savedLang === 'ur') {
+            document.documentElement.lang = 'ur';
+            document.documentElement.dir = 'rtl';
+          } else {
+            document.documentElement.lang = 'en';
+            document.documentElement.dir = 'ltr';
+          }
+        } catch (e) {
+          document.documentElement.classList.add('dark');
+        }
+      })();
       // Suppress Vite HMR WebSocket connection errors in sandbox iframe environment
       window.addEventListener('error', function(event) {
         var msg = (event && event.message) || '';
@@ -31,7 +53,7 @@
     
     <!-- Progressive Web App Meta Tags -->
     <link rel="manifest" href="/manifest.json" />
-    <meta name="theme-color" content="#042F24" />
+    <meta name="theme-color" content="#06241b" />
     <meta name="description" content="Modern business accounting and financial management SaaS for small businesses, shopkeepers, wholesalers, and independent business owners." />
     <meta property="og:title" content="MeezanFlow — Balance your business. Flow with confidence." />
     <meta property="og:description" content="Modern business accounting and financial management SaaS for small businesses, shopkeepers, wholesalers, and independent business owners." />

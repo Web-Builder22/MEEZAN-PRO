@@ -1,29 +1,119 @@
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&family=Noto+Sans+Urdu:wght@400;700;900&family=JetBrains+Mono:wght@500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --font-sans: "Plus Jakarta Sans", "Inter", "Noto Sans Urdu", ui-sans-serif, system-ui, -apple-system, sans-serif;
-  --font-display: "Plus Jakarta Sans", "Inter", "Noto Sans Urdu", sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
-  --animate-float: float 7s ease-in-out infinite;
-  --animate-pulse-slow: pulse 4s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+  --font-sans: "Plus Jakarta Sans", "Inter", "Noto Nastaliq Urdu", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-display: "Bricolage Grotesque", "Plus Jakarta Sans", "Noto Nastaliq Urdu", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", "Inter", ui-monospace, SFMono-Regular, monospace;
   --animate-shimmer: shimmer 2.2s infinite linear;
 }
 
+:root {
+  --bg: #f6f2e7;
+  --bg2: #ece6d4;
+  --card: #fffdf6;
+  --line: #d7cfb7;
+  --ink: #0b2a20;
+  --mute: #4d6a5d;
+  --gold: #8a6a00;
+  --gi: #ffffff;
+  --good: #0b7a52;
+  --head: "Bricolage Grotesque", "Plus Jakarta Sans", system-ui, sans-serif;
+  --body: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
+
+  /* Semantic aliases preserved for existing utility classes */
+  --mz-bg: #f6f2e7;
+  --mz-nav: #ece6d4;
+  --mz-card: #fffdf6;
+  --mz-el: #ece6d4;
+  --mz-pr: #0b7a52;
+  --mz-on: #ffffff;
+  --mz-tx: #0b2a20;
+  --mz-sx: #4d6a5d;
+  --mz-bd: #d7cfb7;
+  --mz-bad: #b91c1c;
+  --mz-warn: #8a6a00;
+  --mz-ex: #4d6a5d;
+  color-scheme: light;
+}
+
+html.dark {
+  --bg: #06241b;
+  --bg2: #0b3327;
+  --card: #0e3a2d;
+  --line: #1b4a3b;
+  --ink: #f4efe2;
+  --mute: #9fb8ac;
+  --gold: #d9b449;
+  --gi: #2b2200;
+  --good: #5fd6a0;
+
+  /* Semantic aliases preserved for existing utility classes */
+  --mz-bg: #06241b;
+  --mz-nav: #0b3327;
+  --mz-card: #0e3a2d;
+  --mz-el: #0b3327;
+  --mz-pr: #d9b449;
+  --mz-on: #2b2200;
+  --mz-tx: #f4efe2;
+  --mz-sx: #9fb8ac;
+  --mz-bd: #1b4a3b;
+  --mz-bad: #f08a6b;
+  --mz-warn: #d9b449;
+  --mz-ex: #6b8f7f;
+  color-scheme: dark;
+}
+
 @layer base {
+  html {
+    scroll-behavior: smooth;
+    scroll-padding-top: calc(76px + env(safe-area-inset-top, 0px));
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
   html, body {
     overflow-x: hidden;
     max-width: 100vw;
     width: 100%;
+    margin: 0;
     -webkit-tap-highlight-color: transparent;
-    font-family: "Plus Jakarta Sans", "Inter", "Noto Sans Urdu", sans-serif;
-    background-color: #FAF9F6;
-    color: #0F172A;
+    -webkit-font-smoothing: antialiased;
+    font-family: var(--body);
+    font-size: 16px;
+    line-height: 1.6;
+    background-color: var(--bg);
+    color: var(--ink);
   }
 
-  .dark html, .dark body {
-    background-color: #090D0B;
-    color: #F8FAFC;
+  h1, h2, h3, h4 {
+    font-family: var(--head);
+    letter-spacing: -0.02em;
+  }
+
+  [lang="ur"] h1,
+  [lang="ur"] h2,
+  [lang="ur"] h3,
+  [lang="ur"] h4,
+  [dir="rtl"] h1,
+  [dir="rtl"] h2,
+  [dir="rtl"] h3,
+  [dir="rtl"] h4 {
+    font-family: "Noto Nastaliq Urdu", serif;
+    line-height: 1.8;
+    letter-spacing: 0;
+  }
+
+  [lang="ur"] body,
+  [dir="rtl"] body {
+    line-height: 1.9;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--gold);
+    outline-offset: 3px;
+    border-radius: 6px;
   }
 
   @media (max-width: 640px) {
@@ -32,78 +122,58 @@
     input[type="number"],
     input[type="date"],
     input[type="password"],
+    input[type="tel"],
+    textarea,
     select {
-      font-size: 16px; /* Prevents iOS auto-zoom on focus */
+      font-size: 16px;
     }
   }
 }
 
-/* MeezanFlow Premium Fintech Palette: Deep Emerald, Dark Forest Green, Warm Off-White & Subtle Gold */
+/* MeezanFlow Semantic Surface Utilities */
 .bg-meezan-header {
-  background: linear-gradient(135deg, #022C22 0%, #042F24 48%, #064E3B 100%);
+  background-color: var(--bg2);
 }
 
 .bg-meezan-btn {
-  background: linear-gradient(135deg, #064E3B 0%, #047857 50%, #059669 100%);
-  box-shadow: 0 4px 14px rgba(4, 120, 87, 0.25);
+  background-color: var(--gold);
+  color: var(--gi);
+  border: 1px solid var(--gold);
 }
 
 .bg-meezan-btn:hover {
-  background: linear-gradient(135deg, #042F24 0%, #065F46 50%, #047857 100%);
-  box-shadow: 0 6px 20px rgba(4, 120, 87, 0.35);
+  filter: brightness(1.06);
 }
 
 .bg-meezan-collection {
-  background: linear-gradient(135deg, #D4AF37 0%, #B89122 100%);
-  color: #022C22;
+  background-color: var(--gold);
+  color: var(--gi);
 }
 
-/* Refined Fintech Typography */
 .text-outline {
-  font-family: "Plus Jakarta Sans", "Inter", "Noto Sans Urdu", sans-serif;
-  font-weight: 800;
-  letter-spacing: -0.01em;
-}
-
-.text-outline-label {
-  font-family: "Plus Jakarta Sans", "Inter", "Noto Sans Urdu", sans-serif;
-  font-weight: 600;
-  color: #64748B;
-  letter-spacing: 0.005em;
-}
-
-.dark .text-outline-label {
-  color: #94A3B8;
-}
-
-.avatar-initial-peach {
-  font-family: "Plus Jakarta Sans", "Inter", sans-serif;
-  font-weight: 800;
-  color: #064E3B;
+  font-family: var(--head);
+  font-weight: 700;
   letter-spacing: -0.02em;
 }
 
-.dark .avatar-initial-peach {
-  color: #34D399;
+.text-outline-label {
+  font-family: var(--body);
+  font-weight: 500;
+  color: var(--mute);
+}
+
+.avatar-initial-peach {
+  font-family: var(--body);
+  font-weight: 600;
+  color: var(--good);
 }
 
 .text-receivable-maroon {
-  color: #B45309;
-}
-.dark .text-receivable-maroon {
-  color: #FBBF24;
+  color: var(--gold);
 }
 
 .text-payable-green {
-  color: #059669;
-}
-.dark .text-payable-green {
-  color: #34D399;
-}
-
-@keyframes float {
-  0%, 100% { transform: translateY(0px); }
-  50% { transform: translateY(-8px); }
+  color: var(--good);
 }
 
 @keyframes shimmer {
@@ -112,43 +182,32 @@
 }
 
 .skeleton-shimmer {
-  background: linear-gradient(90deg, rgba(226, 232, 240, 0.5) 25%, rgba(241, 245, 249, 0.9) 50%, rgba(226, 232, 240, 0.5) 75%);
+  background: linear-gradient(90deg, rgba(215, 207, 183, 0.45) 25%, rgba(236, 230, 212, 0.85) 50%, rgba(215, 207, 183, 0.45) 75%);
   background-size: 200% 100%;
   animation: shimmer 1.8s infinite linear;
 }
 
 .dark .skeleton-shimmer {
-  background: linear-gradient(90deg, rgba(24, 24, 27, 0.6) 25%, rgba(39, 39, 42, 0.9) 50%, rgba(24, 24, 27, 0.6) 75%);
+  background: linear-gradient(90deg, rgba(14, 58, 45, 0.8) 25%, rgba(27, 74, 59, 0.95) 50%, rgba(14, 58, 45, 0.8) 75%);
   background-size: 200% 100%;
   animation: shimmer 1.8s infinite linear;
 }
 
-.glass-panel {
-  background: rgba(250, 249, 246, 0.85);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-}
-
-.dark .glass-panel {
-  background: rgba(15, 23, 19, 0.78);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-}
-
 .glass-card {
-  background: rgba(255, 255, 255, 0.75);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  background: var(--card);
 }
 
-.dark .glass-card {
-  background: rgba(6, 78, 59, 0.2);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+html, body, header, footer, section, div, nav, aside {
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 
-html, body, header, footer, section, div, nav, card, aside {
-  transition: background-color 0.3s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.3s cubic-bezier(0.16, 1, 0.3, 1), color 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }
 
 ::-webkit-scrollbar {
@@ -161,40 +220,66 @@ html, body, header, footer, section, div, nav, card, aside {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(6, 78, 59, 0.25);
+  background: rgba(77, 106, 93, 0.35);
   border-radius: 9999px;
 }
 
 .dark ::-webkit-scrollbar-thumb {
-  background: rgba(212, 175, 55, 0.35);
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: rgba(6, 78, 59, 0.5);
+  background: #1b4a3b;
 }
 
 input, select, textarea, button {
-  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, filter 0.15s ease, transform 0.15s ease;
 }
 
 input:focus, select:focus, textarea:focus {
   outline: none;
-  box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.2);
-}
-
-.interactive-card {
-  transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.35s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.25s ease;
-}
-.interactive-card:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 12px 28px -6px rgba(6, 78, 59, 0.12), 0 6px 12px -4px rgba(0, 0, 0, 0.04);
-}
-.dark .interactive-card:hover {
-  box-shadow: 0 12px 28px -6px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(212, 175, 55, 0.25);
+  border-color: var(--gold);
 }
 
 .text-urdu-rtl {
-  font-family: "Noto Sans Urdu", "Plus Jakarta Sans", sans-serif;
+  font-family: "Noto Nastaliq Urdu", "Plus Jakarta Sans", sans-serif;
+}
+
+/* 3D Hero Coin Spin */
+@keyframes mf-coin-spin {
+  0% { transform: translateZ(90px) rotateY(0deg); }
+  100% { transform: translateZ(90px) rotateY(360deg); }
+}
+
+.mf-coin-spin {
+  animation: mf-coin-spin 7s linear infinite;
+}
+
+/* MeezanFlow Responsive Tables (<= 640px collapse into stacked rows) */
+@media (max-width: 640px) {
+  .mz-table thead {
+    display: none;
+  }
+  .mz-table tbody tr {
+    display: block;
+    border-top: 1px solid var(--line);
+    padding: 14px 0;
+  }
+  .mz-table tbody tr:first-child {
+    border-top: 0;
+  }
+  .mz-table tbody td {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    border: 0 !important;
+    padding: 5px 0 !important;
+    text-align: end;
+  }
+  .mz-table tbody td::before {
+    content: attr(data-label);
+    color: var(--mute);
+    font-weight: 400;
+    text-align: start;
+    flex-shrink: 0;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

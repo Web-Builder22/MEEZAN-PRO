@@ -23,7 +23,7 @@ import {
   Clock,
   Lock
 } from 'lucide-react';
-import { motion } from 'motion/react';
+import { motion, useReducedMotion } from 'motion/react';
 import {
   BackupModuleType,
   DriveBackupFileInfo,
@@ -117,6 +117,7 @@ export const GoogleDriveBackupHub: React.FC<GoogleDriveBackupHubProps> = ({
   onRestoreLocalCheckpoint,
   onDeleteLocalCheckpoint
 }) => {
+  const shouldReduceMotion = useReducedMotion();
   const isSyncing = driveSyncStatus === 'syncing';
   const isAdmin = userRole === 'Owner';
   const [historyFilter, setHistoryFilter] = useState<'all' | 'daily' | 'hourly' | 'manual' | 'emergency'>('all');
@@ -138,7 +139,7 @@ export const GoogleDriveBackupHub: React.FC<GoogleDriveBackupHubProps> = ({
       columnsDesc:
         'Customer ID, Customer Name, Phone Number, Email Address, Complete Address, Registration Date (DD-MMM-YYYY)',
       count: counts.customers,
-      icon: <Users className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+      icon: <Users className="h-4 w-4 text-[var(--good)]" />
     },
     {
       key: 'suppliers',
@@ -148,7 +149,7 @@ export const GoogleDriveBackupHub: React.FC<GoogleDriveBackupHubProps> = ({
       columnsDesc:
         'Supplier ID, Supplier Name, Contact Person, Phone Number, Email Address, Address',
       count: counts.suppliers,
-      icon: <Truck className="h-4 w-4 text-amber-600 dark:text-amber-400" />
+      icon: <Truck className="h-4 w-4 text-[var(--gold)]" />
     },
     {
       key: 'invoices',
@@ -158,7 +159,7 @@ export const GoogleDriveBackupHub: React.FC<GoogleDriveBackupHubProps> = ({
       columnsDesc:
         'Invoice Number, Customer Name, Invoice Date, Due Date, Subtotal, Discount, Tax, Total Amount, Paid Amount, Remaining Balance, Payment Status',
       count: counts.invoices,
-      icon: <FileText className="h-4 w-4 text-teal-600 dark:text-teal-400" />
+      icon: <FileText className="h-4 w-4 text-[var(--good)]" />
     },
     {
       key: 'inventory',
@@ -168,7 +169,7 @@ export const GoogleDriveBackupHub: React.FC<GoogleDriveBackupHubProps> = ({
       columnsDesc:
         'Product ID, Product Name, Category, Available Quantity, Purchase Price, Selling Price, Total Stock Value, Stock Status',
       count: counts.inventory,
-      icon: <Package className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
+      icon: <Package className="h-4 w-4 text-[var(--gold)]" />
     }
   ];
 
@@ -181,38 +182,38 @@ export const GoogleDriveBackupHub: React.FC<GoogleDriveBackupHubProps> = ({
   });
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-900/65 backdrop-blur-xs flex justify-center items-center p-2.5 sm:p-4 overflow-y-auto">
+    <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex justify-center items-center p-2.5 sm:p-4 overflow-y-auto">
       <motion.div
-        initial={{ opacity: 0, scale: 0.96, y: 12 }}
+        initial={shouldReduceMotion ? false : { opacity: 0, scale: 0.96, y: 12 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
-        className="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-2xl w-full max-w-4xl max-h-[92vh] overflow-y-auto p-4 sm:p-6 shadow-2xl relative my-auto text-left"
+        className="bg-[var(--card)] border border-[var(--line)] rounded-[18px] w-full max-w-4xl max-h-[92vh] overflow-y-auto p-4 sm:p-6 shadow-2xl relative my-auto text-start text-[var(--ink)]"
       >
         <button
           type="button"
           id="close-backups-modal"
           onClick={onClose}
-          className="absolute top-4 right-4 text-slate-400 hover:text-slate-600 dark:hover:text-zinc-200 transition-colors cursor-pointer p-1 rounded-lg"
+          className="absolute top-4 end-4 text-[var(--mute)] hover:text-[var(--ink)] transition-colors cursor-pointer p-1 rounded-lg"
         >
           <X className="h-5 w-5" />
         </button>
 
         {/* Modal Header */}
-        <div className="flex items-start sm:items-center gap-3.5 border-b border-slate-100 dark:border-zinc-800 pb-4 mb-5 pr-8">
-          <div className="p-3 bg-[#042F24] rounded-xl text-[#D4AF37] shrink-0 shadow-sm">
+        <div className="flex items-start sm:items-center gap-3.5 border-b border-[var(--line)] pb-4 mb-5 pe-8">
+          <div className="p-3 bg-[var(--bg2)] border border-[var(--line)] rounded-xl text-[var(--gold)] shrink-0">
             <Database className="h-6 w-6" />
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
-              <h3 className="text-base sm:text-lg font-black text-slate-900 dark:text-white tracking-tight">
+              <h3 className="text-base sm:text-lg font-black text-[var(--ink)] tracking-tight">
                 {language === 'en'
                   ? 'Meezan Flow Accounting Excel Report & Backup Vault'
                   : 'میزان فلو پروفیشنل ایکسل رپورٹ اور بیک اپ سسٹم'}
               </h3>
-              <span className="text-[11px] font-mono text-slate-500 dark:text-zinc-400">
+              <span className="text-[11px] font-mono text-[var(--mute)]">
                 {DRIVE_FILE_NAMES.COMPLETE} · {BACKUP_VERSION}
               </span>
             </div>
-            <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5 leading-relaxed">
+            <p className="text-xs text-[var(--mute)] mt-0.5 leading-relaxed">
               {language === 'en'
                 ? 'Publication-grade accounting workbook (Dashboard, Customers, Suppliers, Invoices, Inventory, Transactions, Cashbook) with in-place Google Drive updates, Daily & Hourly snapshots, and 5-step restore protection.'
                 : 'گوگل ڈرائیو میں منظم فولڈرز اور پروفیشنل ایکسل (.xlsx) اکاؤنٹنگ رپورٹ کے ساتھ روزانہ اور گھنٹہ وار خودکار بیک اپ۔'}
@@ -222,9 +223,9 @@ export const GoogleDriveBackupHub: React.FC<GoogleDriveBackupHubProps> = ({
 
         {/* Administrator Security Notice if not Owner */}
         {!isAdmin && (
-          <div className="mb-5 p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/60 flex items-center gap-2.5">
-            <Lock className="h-4 w-4 text-amber-700 dark:text-amber-400 shrink-0" />
-            <p className="text-xs font-semibold text-amber-800 dark:text-amber-300">
+          <div className="mb-5 p-3.5 rounded-xl bg-amber-500/10 border border-[var(--gold)]/30 flex items-center gap-2.5">
+            <Lock className="h-4 w-4 text-[var(--gold)] shrink-0" />
+            <p className="text-xs font-semibold text-[var(--gold)]">
               {language === 'en'
                 ? 'Administrator Security Policy: Only authorized Administrators (Owner role) can restore or delete historical backups.'
                 : 'سیکیورٹی پالیسی: صرف ایڈمنسٹریٹر (Owner) بیک اپ بحال یا حذف کر سکتے ہیں۔'}
@@ -234,22 +235,22 @@ export const GoogleDriveBackupHub: React.FC<GoogleDriveBackupHubProps> = ({
 
         {/* Prominent Error Alert with Retry */}
         {driveError && (
-          <div className="mb-5 p-3.5 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800/70 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+          <div className="mb-5 p-3.5 rounded-xl bg-[#b91c1c]/10 border border-[#b91c1c]/30 dark:border-[#f08a6b]/40 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
             <div className="flex items-start gap-2.5">
-              <AlertTriangle className="h-5 w-5 text-red-600 dark:text-red-400 shrink-0 mt-0.5" />
+              <AlertTriangle className="h-5 w-5 text-[#b91c1c] dark:text-[#f08a6b] shrink-0 mt-0.5" />
               <div>
-                <p className="text-xs font-extrabold text-red-800 dark:text-red-300">
+                <p className="text-xs font-extrabold text-[#b91c1c] dark:text-[#f08a6b]">
                   {language === 'en'
                     ? 'Google Drive Backup Sync Failed — Action Required'
                     : 'گوگل ڈرائیو بیک اپ سنک میں خرابی'}
                 </p>
-                <p className="text-[11px] text-red-600 dark:text-red-400 mt-0.5">{driveError}</p>
+                <p className="text-[11px] text-[#b91c1c] dark:text-[#f08a6b] mt-0.5">{driveError}</p>
               </div>
             </div>
             <button
               type="button"
               onClick={isDriveConnected ? onSyncAllToDrive : onConnectDrive}
-              className="px-3.5 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-bold shrink-0 cursor-pointer transition-colors whitespace-nowrap"
+              className="px-3.5 py-2 rounded-lg bg-[#b91c1c] hover:brightness-110 text-white text-xs font-bold shrink-0 cursor-pointer transition-all whitespace-nowrap"
             >
               {isDriveConnected
                 ? language === 'en'
@@ -263,21 +264,21 @@ export const GoogleDriveBackupHub: React.FC<GoogleDriveBackupHubProps> = ({
         )}
 
         {/* Section 1: Google Drive Connection & Live Synchronization Bar */}
-        <div className="p-4 rounded-2xl bg-gradient-to-br from-[#042F24] to-[#064E3B] text-white mb-6 shadow-md border border-emerald-800/50">
+        <div className="p-4 sm:p-5 rounded-2xl bg-[var(--bg2)] text-[var(--ink)] mb-6 border border-[var(--line)]">
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div className="space-y-1.5">
               <div className="flex items-center gap-2 flex-wrap">
-                <Cloud className="h-4 w-4 text-[#D4AF37]" />
-                <span className="text-xs font-extrabold uppercase tracking-wider text-[#D4AF37]">
+                <Cloud className="h-4 w-4 text-[var(--gold)]" />
+                <span className="text-xs font-extrabold uppercase tracking-wider text-[var(--gold)]">
                   {language === 'en'
                     ? 'In-Place Google Drive & Excel Sync Engine'
                     : 'گوگل ڈرائیو ان پلیس ایکسل سنک'}
                 </span>
-                <span className="text-xs text-emerald-200">·</span>
-                <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-100">
+                <span className="text-xs text-[var(--mute)]">·</span>
+                <span className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--good)]">
                   {isSyncing ? (
                     <>
-                      <RefreshCw className="h-3.5 w-3.5 animate-spin text-[#D4AF37]" />
+                      <RefreshCw className={`h-3.5 w-3.5 text-[var(--gold)] ${shouldReduceMotion ? '' : 'animate-spin'}`} />
                       <span>
                         {language === 'en'
                           ? 'Updating Meezan_Flow_Backup.xlsx...'
@@ -286,7 +287,7 @@ export const GoogleDriveBackupHub: React.FC<GoogleDriveBackupHubProps> = ({
                     </>
                   ) : (
                     <>
-                      <CheckCircle2 className="h-3.5 w-3.5 text-emerald-300" />
+                      <CheckCircle2 className="h-3.5 w-3.5 text-[var(--good)]" />
                       <span>
                         {language === 'en'
                           ? 'Confirmed & Synchronized'
@@ -297,16 +298,16 @@ export const GoogleDriveBackupHub: React.FC<GoogleDriveBackupHubProps> = ({
                 </span>
               </div>
 
-              <p className="text-xs text-emerald-100/90 leading-relaxed">
+              <p className="text-xs text-[var(--mute)] leading-relaxed">
                 {language === 'en'
                   ? `Updates the SAME "${DRIVE_FILE_NAMES.COMPLETE}" file ID in place whenever records change, preserving all worksheet styling, frozen headers, filters, and DD-MMM-YYYY dates.`
                   : `ہر تبدیلی پر "${DRIVE_FILE_NAMES.COMPLETE}" کو اسی فائل آئی ڈی پر مکمل فارمیٹنگ کے ساتھ اپڈیٹ کرتا ہے۔`}
               </p>
 
-              <div className="flex items-center gap-3 flex-wrap text-[11px] text-emerald-200/85 pt-1 font-mono tabular-nums">
+              <div className="flex items-center gap-3 flex-wrap text-[11px] text-[var(--mute)] pt-1 font-mono tabular-nums">
                 <span>
                   {language === 'en' ? 'Last Successful Backup:' : 'آخری کامیاب بیک اپ:'}{' '}
-                  <strong className="text-white">
+                  <strong className="text-[var(--ink)]">
                     {driveLastSync
                       ? formatDateTimeDdMmmYyyy(driveLastSync)
                       : language === 'en'
@@ -319,7 +320,7 @@ export const GoogleDriveBackupHub: React.FC<GoogleDriveBackupHubProps> = ({
                     <span>·</span>
                     <span>
                       {language === 'en' ? 'Updated:' : 'اپڈیٹ:'}{' '}
-                      <strong className="text-[#D4AF37]">{driveLastModule}</strong>
+                      <strong className="text-[var(--good)]">{driveLastModule}</strong>
                     </span>
                   </>
                 )}
@@ -334,9 +335,9 @@ export const GoogleDriveBackupHub: React.FC<GoogleDriveBackupHubProps> = ({
                     id="sync-all-drive-btn"
                     disabled={isSyncing}
                     onClick={onSyncAllToDrive}
-                    className="flex items-center justify-center gap-2 px-4 py-2 bg-[#D4AF37] hover:bg-[#c59f2d] text-[#042F24] rounded-xl text-xs font-black shadow-sm transition-all cursor-pointer disabled:opacity-60 whitespace-nowrap"
+                    className="flex items-center justify-center gap-2 px-4 py-2 bg-[var(--gold)] hover:brightness-105 text-[var(--gi)] rounded-xl text-xs font-black transition-all cursor-pointer disabled:opacity-60 whitespace-nowrap"
                   >
-                    <RefreshCw className={`h-3.5 w-3.5 ${isSyncing ? 'animate-spin' : ''}`} />
+                    <RefreshCw className={`h-3.5 w-3.5 ${isSyncing && !shouldReduceMotion ? 'animate-spin' : ''}`} />
                     <span>
                       {language === 'en'
                         ? 'Update Meezan_Flow_Backup.xlsx Now'
@@ -350,9 +351,9 @@ export const GoogleDriveBackupHub: React.FC<GoogleDriveBackupHubProps> = ({
                     type="button"
                     id="connect-google-drive-btn"
                     onClick={onConnectDrive}
-                    className="flex items-center justify-center gap-1.5 px-3 py-2 bg-white/10 hover:bg-white/20 text-white border border-white/20 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap"
+                    className="flex items-center justify-center gap-1.5 px-3 py-2 bg-[var(--card)] hover:border-[var(--gold)] text-[var(--ink)] border border-[var(--line)] rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap"
                   >
-                    <Cloud className="h-3.5 w-3.5 text-[#D4AF37]" />
+                    <Cloud className="h-3.5 w-3.5 text-[var(--good)]" />
                     <span>
                       {language === 'en' ? 'Link Google Account' : 'گوگل اکاؤنٹ لنک کریں'}
                     </span>
@@ -362,12 +363,12 @@ export const GoogleDriveBackupHub: React.FC<GoogleDriveBackupHubProps> = ({
 
               {/* Automatic Backup Updates Toggle */}
               {isAdmin && (
-                <label className="inline-flex items-center gap-2 text-xs text-emerald-100 cursor-pointer select-none">
+                <label className="inline-flex items-center gap-2 text-xs text-[var(--ink)] cursor-pointer select-none">
                   <input
                     type="checkbox"
                     checked={autoDriveSync}
                     onChange={(e) => onToggleAutoSync(e.target.checked)}
-                    className="rounded border-emerald-400 text-[#059669] focus:ring-[#D4AF37]"
+                    className="rounded border-[var(--line)] accent-[var(--gold)]"
                   />
                   <span className="font-semibold">
                     {language === 'en'
@@ -381,70 +382,70 @@ export const GoogleDriveBackupHub: React.FC<GoogleDriveBackupHubProps> = ({
         </div>
 
         {/* Section 2: Executive "Dashboard" Worksheet Summary Cards Preview */}
-        <div className="mb-6 p-4 rounded-xl bg-slate-50 dark:bg-zinc-950/60 border border-slate-200/80 dark:border-zinc-800">
+        <div className="mb-6 p-4 rounded-xl bg-[var(--bg)] border border-[var(--line)]">
           <div className="flex items-center justify-between gap-2 mb-3 flex-wrap">
             <div className="flex items-center gap-2">
-              <ShieldCheck className="h-4 w-4 text-[#059669] dark:text-[#D4AF37]" />
-              <h4 className="text-xs font-extrabold uppercase tracking-wider text-slate-800 dark:text-zinc-200">
+              <ShieldCheck className="h-4 w-4 text-[var(--good)]" />
+              <h4 className="text-xs font-extrabold uppercase tracking-wider text-[var(--ink)]">
                 {language === 'en'
                   ? 'Worksheet 1: "Dashboard" Executive Summary Cards (Included in Meezan_Flow_Backup.xlsx)'
                   : 'ورک شیٹ ۱: ڈیش بورڈ ایگزیکٹو سمری کارڈز'}
               </h4>
             </div>
-            <span className="text-[11px] font-semibold text-slate-500 dark:text-zinc-400">
+            <span className="text-[11px] font-semibold text-[var(--mute)]">
               {businessName}
             </span>
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mb-2.5">
-            <div className="p-2.5 rounded-lg bg-white dark:bg-zinc-900 border border-slate-200/60 dark:border-zinc-800">
-              <p className="text-[10px] font-bold uppercase text-slate-400">Total Customers</p>
-              <p className="text-sm font-black text-slate-900 dark:text-white mt-0.5 font-mono tabular-nums">
+            <div className="p-2.5 rounded-lg bg-[var(--card)] border border-[var(--line)]">
+              <p className="text-[10px] font-bold uppercase text-[var(--mute)]">Total Customers</p>
+              <p className="text-sm font-black text-[var(--ink)] mt-0.5 font-mono tabular-nums">
                 {counts.customers.toLocaleString()}
               </p>
             </div>
-            <div className="p-2.5 rounded-lg bg-white dark:bg-zinc-900 border border-slate-200/60 dark:border-zinc-800">
-              <p className="text-[10px] font-bold uppercase text-slate-400">Total Suppliers</p>
-              <p className="text-sm font-black text-slate-900 dark:text-white mt-0.5 font-mono tabular-nums">
+            <div className="p-2.5 rounded-lg bg-[var(--card)] border border-[var(--line)]">
+              <p className="text-[10px] font-bold uppercase text-[var(--mute)]">Total Suppliers</p>
+              <p className="text-sm font-black text-[var(--ink)] mt-0.5 font-mono tabular-nums">
                 {counts.suppliers.toLocaleString()}
               </p>
             </div>
-            <div className="p-2.5 rounded-lg bg-white dark:bg-zinc-900 border border-slate-200/60 dark:border-zinc-800">
-              <p className="text-[10px] font-bold uppercase text-slate-400">Total Invoices</p>
-              <p className="text-sm font-black text-slate-900 dark:text-white mt-0.5 font-mono tabular-nums">
+            <div className="p-2.5 rounded-lg bg-[var(--card)] border border-[var(--line)]">
+              <p className="text-[10px] font-bold uppercase text-[var(--mute)]">Total Invoices</p>
+              <p className="text-sm font-black text-[var(--ink)] mt-0.5 font-mono tabular-nums">
                 {counts.invoices.toLocaleString()}
               </p>
             </div>
-            <div className="p-2.5 rounded-lg bg-white dark:bg-zinc-900 border border-slate-200/60 dark:border-zinc-800">
-              <p className="text-[10px] font-bold uppercase text-slate-400">
+            <div className="p-2.5 rounded-lg bg-[var(--card)] border border-[var(--line)]">
+              <p className="text-[10px] font-bold uppercase text-[var(--mute)]">
                 Total Inventory Products
               </p>
-              <p className="text-sm font-black text-slate-900 dark:text-white mt-0.5 font-mono tabular-nums">
+              <p className="text-sm font-black text-[var(--ink)] mt-0.5 font-mono tabular-nums">
                 {counts.inventory.toLocaleString()}
               </p>
             </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-            <div className="p-2.5 rounded-lg bg-white dark:bg-zinc-900 border border-slate-200/60 dark:border-zinc-800">
-              <p className="text-[10px] font-bold uppercase text-slate-400">Total Sales</p>
-              <p className="text-sm font-black text-emerald-600 dark:text-emerald-400 mt-0.5 font-mono tabular-nums">
+            <div className="p-2.5 rounded-lg bg-[var(--card)] border border-[var(--line)]">
+              <p className="text-[10px] font-bold uppercase text-[var(--mute)]">Total Sales</p>
+              <p className="text-sm font-black text-[var(--good)] mt-0.5 font-mono tabular-nums">
                 Rs {Number(counts.totalSales || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
               </p>
             </div>
-            <div className="p-2.5 rounded-lg bg-white dark:bg-zinc-900 border border-slate-200/60 dark:border-zinc-800">
-              <p className="text-[10px] font-bold uppercase text-slate-400">
+            <div className="p-2.5 rounded-lg bg-[var(--card)] border border-[var(--line)]">
+              <p className="text-[10px] font-bold uppercase text-[var(--mute)]">
                 Total Outstanding Payments
               </p>
-              <p className="text-sm font-black text-rose-600 dark:text-rose-400 mt-0.5 font-mono tabular-nums">
+              <p className="text-sm font-black text-[#b91c1c] dark:text-[#f08a6b] mt-0.5 font-mono tabular-nums">
                 Rs {Number(counts.totalOutstandingPayments || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
               </p>
             </div>
-            <div className="p-2.5 rounded-lg bg-white dark:bg-zinc-900 border border-slate-200/60 dark:border-zinc-800">
-              <p className="text-[10px] font-bold uppercase text-slate-400">
+            <div className="p-2.5 rounded-lg bg-[var(--card)] border border-[var(--line)]">
+              <p className="text-[10px] font-bold uppercase text-[var(--mute)]">
                 Last Backup Date and Time
               </p>
-              <p className="text-xs font-extrabold text-slate-900 dark:text-white mt-1 font-mono tabular-nums">
+              <p className="text-xs font-extrabold text-[var(--ink)] mt-1 font-mono tabular-nums">
                 {driveLastSync ? formatDateTimeDdMmmYyyy(driveLastSync) : 'Pending first sync'}
               </p>
             </div>
@@ -452,17 +453,17 @@ export const GoogleDriveBackupHub: React.FC<GoogleDriveBackupHubProps> = ({
         </div>
 
         {/* Section 3: Automated Daily Full & Change-Driven Hourly Backup Schedule */}
-        <div className="mb-6 p-4 rounded-xl bg-white dark:bg-zinc-900 border border-slate-200/80 dark:border-zinc-800 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+        <div className="mb-6 p-4 rounded-xl bg-[var(--bg)] border border-[var(--line)] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
           <div className="space-y-1">
             <div className="flex items-center gap-2 flex-wrap">
-              <Calendar className="h-4 w-4 text-[#059669] dark:text-[#D4AF37]" />
-              <h4 className="text-xs font-extrabold uppercase tracking-wider text-slate-900 dark:text-white">
+              <Calendar className="h-4 w-4 text-[var(--good)]" />
+              <h4 className="text-xs font-extrabold uppercase tracking-wider text-[var(--ink)]">
                 {language === 'en'
                   ? 'Automated Daily Full & Change-Driven Hourly Backups'
                   : 'روزانہ مکمل اور گھنٹہ وار بیک اپ شیڈول'}
               </h4>
             </div>
-            <p className="text-[11px] text-slate-500 dark:text-zinc-400 leading-relaxed">
+            <p className="text-[11px] text-[var(--mute)] leading-relaxed">
               {language === 'en'
                 ? '1 complete Daily snapshot is created automatically each day. Hourly snapshots run only when actual database changes have occurred. Historical backups are never automatically deleted.'
                 : 'روزانہ ایک مکمل بیک اپ اور تبدیلی ہونے پر ہر گھنٹے خودکار بیک اپ محفوظ کیا جاتا ہے۔ پرانے بیک اپ کبھی خودکار طور پر حذف نہیں ہوتے۔'}
@@ -475,18 +476,18 @@ export const GoogleDriveBackupHub: React.FC<GoogleDriveBackupHubProps> = ({
                 type="button"
                 disabled={isSyncing}
                 onClick={onTriggerDailyBackup}
-                className="px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/50 text-[#042F24] dark:text-emerald-300 border border-emerald-200/70 dark:border-emerald-800/50 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap disabled:opacity-50"
+                className="px-3 py-1.5 rounded-lg bg-[var(--good)]/15 hover:bg-[var(--good)]/25 text-[var(--good)] border border-[var(--good)]/30 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap disabled:opacity-50"
               >
-                <Calendar className="h-3.5 w-3.5 text-[#059669]" />
+                <Calendar className="h-3.5 w-3.5 text-[var(--good)]" />
                 <span>{language === 'en' ? 'Run Daily Snapshot' : 'ڈیلی بیک اپ'}</span>
               </button>
               <button
                 type="button"
                 disabled={isSyncing}
                 onClick={onTriggerHourlyBackup}
-                className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-slate-800 dark:text-zinc-200 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap disabled:opacity-50"
+                className="px-3 py-1.5 rounded-lg bg-[var(--bg2)] hover:border-[var(--gold)] border border-[var(--line)] text-[var(--ink)] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap disabled:opacity-50"
               >
-                <Clock className="h-3.5 w-3.5 text-[#059669]" />
+                <Clock className="h-3.5 w-3.5 text-[var(--gold)]" />
                 <span>{language === 'en' ? 'Run Hourly Check' : 'گھنٹہ وار چیک'}</span>
               </button>
             </div>
@@ -496,8 +497,8 @@ export const GoogleDriveBackupHub: React.FC<GoogleDriveBackupHubProps> = ({
         {/* Section 4: Master Workbook (Meezan_Flow_Backup.xlsx) & Organized Module Files */}
         <div className="mb-6">
           <div className="flex items-center justify-between mb-3">
-            <h4 className="text-xs font-extrabold uppercase tracking-wider text-slate-900 dark:text-zinc-100 flex items-center gap-2">
-              <FolderTree className="h-4 w-4 text-[#059669] dark:text-[#D4AF37]" />
+            <h4 className="text-xs font-extrabold uppercase tracking-wider text-[var(--ink)] flex items-center gap-2">
+              <FolderTree className="h-4 w-4 text-[var(--gold)]" />
               <span>
                 {language === 'en'
                   ? `Master Accounting Workbook & Module Files (${DRIVE_FOLDER_NAMES.ROOT}/)`
@@ -509,7 +510,7 @@ export const GoogleDriveBackupHub: React.FC<GoogleDriveBackupHubProps> = ({
                 href={`https://drive.google.com/drive/folders/${driveFolders.rootFolderId}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 text-xs font-bold text-[#059669] dark:text-[#D4AF37] hover:underline"
+                className="inline-flex items-center gap-1 text-xs font-bold text-[var(--good)] hover:underline"
               >
                 <span>{language === 'en' ? 'Open Folder in Google Drive' : 'گوگل ڈرائیو کھولیں'}</span>
                 <ExternalLink className="h-3.5 w-3.5" />
@@ -517,27 +518,27 @@ export const GoogleDriveBackupHub: React.FC<GoogleDriveBackupHubProps> = ({
             )}
           </div>
 
-          {/* Master Accounting Report Card (Meezan_Flow_Backup.xlsx) */}
-          <div className="p-4 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/25 border border-emerald-200 dark:border-emerald-900/60 mb-3 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+          {/* Master Accounting Report Card */}
+          <div className="p-4 rounded-xl bg-[var(--bg2)] border border-[var(--line)] mb-3 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
             <div className="flex items-start gap-3 min-w-0">
-              <div className="p-2.5 rounded-xl bg-[#042F24] text-[#D4AF37] shrink-0 mt-0.5">
+              <div className="p-2.5 rounded-xl bg-[var(--gold)] text-[var(--gi)] shrink-0 mt-0.5">
                 <Layers className="h-5 w-5" />
               </div>
               <div className="min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <span className="text-[11px] font-mono font-bold text-[#059669] dark:text-emerald-400">
+                  <span className="text-[11px] font-mono font-bold text-[var(--good)]">
                     {DRIVE_FOLDER_NAMES.ROOT}/{DRIVE_FOLDER_NAMES.COMPLETE}/
                   </span>
-                  <span className="text-xs font-black text-slate-900 dark:text-white">
+                  <span className="text-xs font-black text-[var(--ink)]">
                     {DRIVE_FILE_NAMES.COMPLETE}
                   </span>
                 </div>
-                <p className="text-[11px] text-slate-600 dark:text-zinc-400 mt-0.5">
+                <p className="text-[11px] text-[var(--mute)] mt-0.5">
                   {language === 'en'
                     ? 'Worksheets: 1. Dashboard · 2. Customers · 3. Suppliers · 4. Invoices · 5. Inventory · 6. Transactions · 7. Cashbook'
                     : 'ورک شیٹس: ڈیش بورڈ، گاہک، سپلائرز، انوائسز، انوینٹری، کھاتہ لین دین اور کیش بک'}
                 </p>
-                <div className="flex items-center gap-2 flex-wrap text-[11px] font-mono tabular-nums text-slate-500 dark:text-zinc-400 mt-1">
+                <div className="flex items-center gap-2 flex-wrap text-[11px] font-mono tabular-nums text-[var(--mute)] mt-1">
                   {completeFile?.modifiedTime && (
                     <span>Created/Updated: {formatDateTimeDdMmmYyyy(completeFile.modifiedTime)}</span>
                   )}
@@ -555,9 +556,9 @@ export const GoogleDriveBackupHub: React.FC<GoogleDriveBackupHubProps> = ({
               <button
                 type="button"
                 onClick={() => onDownloadLocalExcel('complete')}
-                className="px-3 py-1.5 rounded-lg bg-white dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 hover:border-[#059669] text-slate-800 dark:text-zinc-200 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap"
+                className="px-3 py-1.5 rounded-lg bg-[var(--card)] border border-[var(--line)] hover:border-[var(--gold)] text-[var(--ink)] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap"
               >
-                <Download className="h-3.5 w-3.5 text-[#059669]" />
+                <Download className="h-3.5 w-3.5 text-[var(--good)]" />
                 <span>Download .xlsx</span>
               </button>
               {completeFile?.webViewLink && !completeFile.webViewLink.startsWith('/api/') && (
@@ -565,7 +566,7 @@ export const GoogleDriveBackupHub: React.FC<GoogleDriveBackupHubProps> = ({
                   href={completeFile.webViewLink}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="px-3 py-1.5 rounded-lg bg-white dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 text-slate-700 dark:text-zinc-300 text-xs font-bold inline-flex items-center gap-1 whitespace-nowrap"
+                  className="px-3 py-1.5 rounded-lg bg-[var(--card)] border border-[var(--line)] text-[var(--ink)] text-xs font-bold inline-flex items-center gap-1 whitespace-nowrap"
                 >
                   <span>Sheets</span>
                   <ExternalLink className="h-3 w-3" />
@@ -582,7 +583,7 @@ export const GoogleDriveBackupHub: React.FC<GoogleDriveBackupHubProps> = ({
                       completeFile.modifiedTime
                     )
                   }
-                  className="px-3 py-1.5 rounded-lg bg-[#042F24] hover:bg-[#064E3B] text-[#D4AF37] text-xs font-extrabold cursor-pointer transition-colors whitespace-nowrap"
+                  className="px-3 py-1.5 rounded-lg bg-[var(--gold)] hover:brightness-105 text-[var(--gi)] text-xs font-extrabold cursor-pointer transition-all whitespace-nowrap"
                 >
                   {language === 'en' ? 'Restore Master Report' : 'مکمل بحال کریں'}
                 </button>
@@ -597,43 +598,43 @@ export const GoogleDriveBackupHub: React.FC<GoogleDriveBackupHubProps> = ({
               return (
                 <div
                   key={mod.key}
-                  className="p-3.5 rounded-xl bg-white dark:bg-zinc-900/80 border border-slate-200/80 dark:border-zinc-800 flex flex-col justify-between gap-3 shadow-2xs"
+                  className="p-3.5 rounded-xl bg-[var(--bg)] border border-[var(--line)] flex flex-col justify-between gap-3"
                 >
                   <div className="flex items-start gap-2.5">
-                    <div className="p-2 rounded-lg bg-slate-100 dark:bg-zinc-800 shrink-0 mt-0.5">
+                    <div className="p-2 rounded-lg bg-[var(--bg2)] border border-[var(--line)] shrink-0 mt-0.5">
                       {mod.icon}
                     </div>
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-[10px] font-mono font-bold text-slate-400 truncate">
+                        <span className="text-[10px] font-mono font-bold text-[var(--mute)] truncate">
                           {mod.folderName}/{mod.fileName}
                         </span>
-                        <span className="text-[11px] font-mono tabular-nums text-slate-500 dark:text-zinc-400 shrink-0">
+                        <span className="text-[11px] font-mono tabular-nums text-[var(--mute)] shrink-0">
                           {mod.count} rows
                           {driveFile?.size ? ` · ${formatFileSize(driveFile.size)}` : ''}
                         </span>
                       </div>
-                      <h5 className="text-xs font-extrabold text-slate-900 dark:text-white mt-0.5">
+                      <h5 className="text-xs font-extrabold text-[var(--ink)] mt-0.5">
                         {mod.title}
                       </h5>
-                      <p className="text-[10px] text-slate-500 dark:text-zinc-400 mt-0.5 leading-snug">
+                      <p className="text-[10px] text-[var(--mute)] mt-0.5 leading-snug">
                         {mod.columnsDesc}
                       </p>
                       {driveFile?.modifiedTime && (
-                        <p className="text-[10px] font-mono tabular-nums text-emerald-600 dark:text-emerald-400 mt-1">
+                        <p className="text-[10px] font-mono tabular-nums text-[var(--good)] mt-1">
                           ✓ Updated: {formatDateTimeDdMmmYyyy(driveFile.modifiedTime)}
                         </p>
                       )}
                     </div>
                   </div>
 
-                  <div className="flex items-center justify-between gap-1.5 pt-2 border-t border-slate-100 dark:border-zinc-800/80 flex-wrap">
+                  <div className="flex items-center justify-between gap-1.5 pt-2 border-t border-[var(--line)] flex-wrap">
                     <button
                       type="button"
                       onClick={() => onDownloadLocalExcel(mod.key)}
-                      className="px-2.5 py-1.5 rounded-lg bg-slate-50 hover:bg-slate-100 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-slate-700 dark:text-zinc-200 text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer transition-colors whitespace-nowrap"
+                      className="px-2.5 py-1.5 rounded-lg bg-[var(--bg2)] hover:border-[var(--gold)] border border-[var(--line)] text-[var(--ink)] text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer transition-colors whitespace-nowrap"
                     >
-                      <FileSpreadsheet className="h-3.5 w-3.5 text-[#059669]" />
+                      <FileSpreadsheet className="h-3.5 w-3.5 text-[var(--good)]" />
                       <span>Download .xlsx</span>
                     </button>
 
@@ -643,7 +644,7 @@ export const GoogleDriveBackupHub: React.FC<GoogleDriveBackupHubProps> = ({
                           type="button"
                           disabled={isSyncing}
                           onClick={() => onSyncSingleModuleToDrive(mod.key)}
-                          className="px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/50 text-[#059669] dark:text-emerald-300 text-[11px] font-bold cursor-pointer transition-colors disabled:opacity-50 whitespace-nowrap"
+                          className="px-2.5 py-1.5 rounded-lg bg-[var(--good)]/15 hover:bg-[var(--good)]/25 text-[var(--good)] text-[11px] font-bold cursor-pointer transition-colors disabled:opacity-50 whitespace-nowrap"
                         >
                           {language === 'en' ? 'Sync File' : 'سنک'}
                         </button>
@@ -658,7 +659,7 @@ export const GoogleDriveBackupHub: React.FC<GoogleDriveBackupHubProps> = ({
                                 driveFile.modifiedTime
                               )
                             }
-                            className="px-2.5 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 text-[11px] font-bold cursor-pointer transition-colors whitespace-nowrap"
+                            className="px-2.5 py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-[var(--gold)] text-[11px] font-bold cursor-pointer transition-colors whitespace-nowrap"
                           >
                             {language === 'en' ? 'Restore' : 'بحال'}
                           </button>
@@ -672,18 +673,18 @@ export const GoogleDriveBackupHub: React.FC<GoogleDriveBackupHubProps> = ({
           </div>
         </div>
 
-        {/* Section 5: Unlimited Historical Backup Versions (Backup_History/) with Size, Date & Manual Admin Deletion */}
-        <div className="mb-6 p-4 rounded-xl bg-slate-50/70 dark:bg-zinc-950/40 border border-slate-200/80 dark:border-zinc-800">
+        {/* Section 5: Unlimited Historical Backup Versions */}
+        <div className="mb-6 p-4 rounded-xl bg-[var(--bg)] border border-[var(--line)]">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 mb-3">
             <div>
-              <h4 className="text-xs font-extrabold uppercase tracking-wider text-slate-800 dark:text-zinc-200 flex items-center gap-1.5">
-                <History className="h-3.5 w-3.5 text-[#059669]" />
+              <h4 className="text-xs font-extrabold uppercase tracking-wider text-[var(--ink)] flex items-center gap-1.5">
+                <History className="h-3.5 w-3.5 text-[var(--gold)]" />
                 <span>
                   {DRIVE_FOLDER_NAMES.ROOT}/{DRIVE_FOLDER_NAMES.HISTORY}/ — All Retained Versions (
                   {driveHistoryFiles.length})
                 </span>
               </h4>
-              <p className="text-[11px] text-slate-500 dark:text-zinc-400 mt-0.5">
+              <p className="text-[11px] text-[var(--mute)] mt-0.5">
                 {language === 'en'
                   ? 'Retention Policy: Historical backups are never automatically deleted. Manual deletion requires administrator confirmation.'
                   : 'پالیسی: تاریخی بیک اپ کبھی خودکار طور پر حذف نہیں ہوتے۔'}
@@ -691,7 +692,7 @@ export const GoogleDriveBackupHub: React.FC<GoogleDriveBackupHubProps> = ({
             </div>
 
             {/* Interactive Filter Controls */}
-            <div className="flex items-center gap-1 p-1 bg-slate-200/70 dark:bg-zinc-800 rounded-lg self-start sm:self-auto flex-wrap">
+            <div className="flex items-center gap-1 p-1 bg-[var(--bg2)] border border-[var(--line)] rounded-lg self-start sm:self-auto flex-wrap">
               {(
                 [
                   { id: 'all', label: 'All' },
@@ -707,8 +708,8 @@ export const GoogleDriveBackupHub: React.FC<GoogleDriveBackupHubProps> = ({
                   onClick={() => setHistoryFilter(tab.id)}
                   className={`px-2.5 py-1 text-[11px] font-bold rounded-md transition-colors cursor-pointer whitespace-nowrap ${
                     historyFilter === tab.id
-                      ? 'bg-white dark:bg-zinc-900 text-slate-900 dark:text-white shadow-2xs'
-                      : 'text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white'
+                      ? 'bg-[var(--gold)] text-[var(--gi)]'
+                      : 'text-[var(--mute)] hover:text-[var(--ink)]'
                   }`}
                 >
                   {tab.label}
@@ -718,13 +719,13 @@ export const GoogleDriveBackupHub: React.FC<GoogleDriveBackupHubProps> = ({
           </div>
 
           {filteredHistoryFiles.length === 0 ? (
-            <p className="text-xs text-slate-500 dark:text-zinc-400 py-4 text-center">
+            <p className="text-xs text-[var(--mute)] py-4 text-center">
               {language === 'en'
                 ? 'No historical Excel snapshots match the selected filter.'
                 : 'اس فلٹر میں کوئی تاریخی بیک اپ موجود نہیں۔'}
             </p>
           ) : (
-            <div className="space-y-2 max-h-56 overflow-y-auto pr-1">
+            <div className="space-y-2 max-h-56 overflow-y-auto pe-1">
               {filteredHistoryFiles.map((hFile) => {
                 const sType = hFile.snapshotType || inferSnapshotTypeFromName(hFile.name);
                 const typeLabel =
@@ -738,14 +739,14 @@ export const GoogleDriveBackupHub: React.FC<GoogleDriveBackupHubProps> = ({
                 return (
                   <div
                     key={hFile.id}
-                    className="p-2.5 rounded-lg bg-white dark:bg-zinc-900 border border-slate-200/70 dark:border-zinc-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+                    className="p-2.5 rounded-lg bg-[var(--card)] border border-[var(--line)] flex flex-col sm:flex-row sm:items-center justify-between gap-2"
                   >
                     <div className="min-w-0">
-                      <p className="text-xs font-bold text-slate-900 dark:text-zinc-100 truncate">
+                      <p className="text-xs font-bold text-[var(--ink)] truncate">
                         {hFile.name}
                       </p>
-                      <div className="flex items-center gap-2 flex-wrap text-[11px] font-mono tabular-nums text-slate-500 dark:text-zinc-400 mt-0.5">
-                        <span className="font-semibold text-[#059669] dark:text-[#D4AF37]">
+                      <div className="flex items-center gap-2 flex-wrap text-[11px] font-mono tabular-nums text-[var(--mute)] mt-0.5">
+                        <span className="font-semibold text-[var(--good)]">
                           {typeLabel}
                         </span>
                         <span>·</span>
@@ -761,9 +762,9 @@ export const GoogleDriveBackupHub: React.FC<GoogleDriveBackupHubProps> = ({
                           href={hFile.webViewLink}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="px-2.5 py-1 rounded bg-slate-100 hover:bg-slate-200 dark:bg-zinc-800 text-[11px] font-bold text-slate-700 dark:text-zinc-300 inline-flex items-center gap-1 whitespace-nowrap"
+                          className="px-2.5 py-1 rounded bg-[var(--bg2)] border border-[var(--line)] hover:border-[var(--gold)] text-[11px] font-bold text-[var(--ink)] inline-flex items-center gap-1 whitespace-nowrap"
                         >
-                          <Download className="h-3 w-3 text-[#059669]" />
+                          <Download className="h-3 w-3 text-[var(--good)]" />
                           <span>.xlsx</span>
                         </a>
                       )}
@@ -779,7 +780,7 @@ export const GoogleDriveBackupHub: React.FC<GoogleDriveBackupHubProps> = ({
                                 hFile.modifiedTime
                               )
                             }
-                            className="px-2.5 py-1 rounded bg-emerald-50 hover:bg-emerald-100 dark:bg-zinc-800 text-[#042F24] dark:text-[#D4AF37] text-[11px] font-extrabold cursor-pointer whitespace-nowrap"
+                            className="px-2.5 py-1 rounded bg-[var(--good)]/15 hover:bg-[var(--good)]/25 text-[var(--good)] text-[11px] font-extrabold cursor-pointer whitespace-nowrap"
                           >
                             {language === 'en' ? 'Restore' : 'بحال کریں'}
                           </button>
@@ -787,7 +788,7 @@ export const GoogleDriveBackupHub: React.FC<GoogleDriveBackupHubProps> = ({
                             type="button"
                             title="Delete backup (Administrator confirmation required)"
                             onClick={() => onDeleteDriveHistoryFile(hFile.id, hFile.name)}
-                            className="p-1.5 rounded bg-red-50 hover:bg-red-100 dark:bg-red-950/30 text-red-600 dark:text-red-400 cursor-pointer transition-colors"
+                            className="p-1.5 rounded bg-[#b91c1c]/10 hover:bg-[#b91c1c]/20 text-[#b91c1c] dark:text-[#f08a6b] cursor-pointer transition-colors"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                           </button>
@@ -803,14 +804,14 @@ export const GoogleDriveBackupHub: React.FC<GoogleDriveBackupHubProps> = ({
 
         {/* Section 6: Local Excel (.xlsx) / JSON Import & Export */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
-          <div className="p-4 bg-slate-50/70 dark:bg-zinc-950/40 border border-slate-200/70 dark:border-zinc-800/80 rounded-xl flex flex-col justify-between">
+          <div className="p-4 bg-[var(--bg)] border border-[var(--line)] rounded-xl flex flex-col justify-between">
             <div>
-              <h4 className="text-xs font-bold text-slate-900 dark:text-zinc-200 uppercase tracking-wider mb-1">
+              <h4 className="text-xs font-bold text-[var(--ink)] uppercase tracking-wider mb-1">
                 {language === 'en'
                   ? `Export ${DRIVE_FILE_NAMES.COMPLETE} Locally`
                   : 'مکمل ایکسل بیک اپ ڈاؤن لوڈ کریں'}
               </h4>
-              <p className="text-xs text-slate-500 dark:text-zinc-400 leading-normal mb-3">
+              <p className="text-xs text-[var(--mute)] leading-normal mb-3">
                 {language === 'en'
                   ? `Download ${DRIVE_FILE_NAMES.COMPLETE} (with Dashboard, Customers, Suppliers, Invoices, Inventory, Transactions & Cashbook) or JSON archive.`
                   : 'مائیکروسافٹ ایکسل اور گوگل شیٹس کے لیے مکمل بیک اپ فائل ڈاؤن لوڈ کریں۔'}
@@ -820,9 +821,9 @@ export const GoogleDriveBackupHub: React.FC<GoogleDriveBackupHubProps> = ({
               <button
                 type="button"
                 onClick={() => onDownloadLocalExcel('complete')}
-                className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2.5 bg-meezan-btn text-white transition-colors rounded-xl text-xs font-bold shadow-xs cursor-pointer whitespace-nowrap"
+                className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2.5 bg-[var(--gold)] hover:brightness-105 text-[var(--gi)] transition-all rounded-xl text-xs font-bold cursor-pointer whitespace-nowrap"
               >
-                <FileSpreadsheet className="h-4 w-4 text-[#D4AF37]" />
+                <FileSpreadsheet className="h-4 w-4" />
                 <span>
                   {language === 'en'
                     ? `Download ${DRIVE_FILE_NAMES.COMPLETE}`
@@ -832,21 +833,21 @@ export const GoogleDriveBackupHub: React.FC<GoogleDriveBackupHubProps> = ({
               <button
                 type="button"
                 onClick={onDownloadLocalJson}
-                className="px-3 py-2.5 bg-white dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 text-slate-700 dark:text-zinc-200 rounded-xl text-xs font-bold cursor-pointer whitespace-nowrap"
+                className="px-3 py-2.5 bg-[var(--card)] border border-[var(--line)] hover:border-[var(--gold)] text-[var(--ink)] rounded-xl text-xs font-bold cursor-pointer whitespace-nowrap transition-colors"
               >
                 JSON
               </button>
             </div>
           </div>
 
-          <div className="p-4 bg-slate-50/70 dark:bg-zinc-950/40 border border-slate-200/70 dark:border-zinc-800/80 rounded-xl flex flex-col justify-between">
+          <div className="p-4 bg-[var(--bg)] border border-[var(--line)] rounded-xl flex flex-col justify-between">
             <div>
-              <h4 className="text-xs font-bold text-slate-900 dark:text-zinc-200 uppercase tracking-wider mb-1">
+              <h4 className="text-xs font-bold text-[var(--ink)] uppercase tracking-wider mb-1">
                 {language === 'en'
                   ? 'Protected Restore from Excel (.xlsx) or JSON File'
                   : 'ایکسل (.xlsx) یا JSON بیک اپ بحال کریں'}
               </h4>
-              <p className="text-xs text-slate-500 dark:text-zinc-400 leading-normal mb-3">
+              <p className="text-xs text-[var(--mute)] leading-normal mb-3">
                 {language === 'en'
                   ? 'Verifies backup integrity, saves an automatic Emergency Pre-Restore Snapshot, and restores all modules with record count verification.'
                   : 'فائل کی درستگی چیک کر کے اور موجودہ کھاتے کا ایمرجنسی بیک اپ بنا کر ڈیٹا بحال کرتا ہے۔'}
@@ -854,8 +855,8 @@ export const GoogleDriveBackupHub: React.FC<GoogleDriveBackupHubProps> = ({
             </div>
 
             {isAdmin ? (
-              <label className="w-full flex items-center justify-center gap-2 px-4 py-2.5 border border-dashed border-slate-300 dark:border-zinc-700 hover:border-[#059669] dark:hover:border-[#D4AF37] text-slate-700 dark:text-zinc-300 transition-colors rounded-xl text-xs font-bold shadow-xs cursor-pointer">
-                <UploadCloud className="h-4 w-4 text-[#059669]" />
+              <label className="w-full flex items-center justify-center gap-2 px-4 py-2.5 border border-dashed border-[var(--line)] hover:border-[var(--gold)] bg-[var(--card)] text-[var(--ink)] transition-colors rounded-xl text-xs font-bold cursor-pointer">
+                <UploadCloud className="h-4 w-4 text-[var(--good)]" />
                 <span>
                   {language === 'en'
                     ? 'Select Backup File (.xlsx or .json)'
@@ -869,7 +870,7 @@ export const GoogleDriveBackupHub: React.FC<GoogleDriveBackupHubProps> = ({
                 />
               </label>
             ) : (
-              <div className="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-zinc-800 text-xs text-slate-400 text-center font-semibold">
+              <div className="px-4 py-2.5 rounded-xl bg-[var(--bg2)] text-xs text-[var(--mute)] text-center font-semibold">
                 {language === 'en' ? 'Administrator (Owner) role required' : 'صرف ایڈمنسٹریٹر کے لیے'}
               </div>
             )}
@@ -878,8 +879,8 @@ export const GoogleDriveBackupHub: React.FC<GoogleDriveBackupHubProps> = ({
 
         {/* Section 7: Manual Safety Checkpoint & Database Snapshots */}
         {isAdmin && (
-          <div className="p-4 bg-slate-50 dark:bg-zinc-950/30 border border-slate-200/80 dark:border-zinc-800 rounded-xl mb-5">
-            <h4 className="text-xs font-bold text-[#042F24] dark:text-[#D4AF37] uppercase tracking-wider mb-2">
+          <div className="p-4 bg-[var(--bg)] border border-[var(--line)] rounded-xl mb-5">
+            <h4 className="text-xs font-bold text-[var(--good)] uppercase tracking-wider mb-2">
               {language === 'en'
                 ? 'Create a Manual Administrator Checkpoint (+ Sync Excel Report)'
                 : 'دستی بیک اپ پوائنٹ محفوظ کریں'}
@@ -895,15 +896,15 @@ export const GoogleDriveBackupHub: React.FC<GoogleDriveBackupHubProps> = ({
                 }
                 value={backupLabel}
                 onChange={(e) => setBackupLabel(e.target.value)}
-                className="flex-1 px-3.5 py-2.5 text-xs rounded-xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-[#059669]"
+                className="flex-1 px-3.5 py-2.5 text-[16px] sm:text-xs rounded-xl border border-[var(--line)] bg-[var(--card)] text-[var(--ink)] placeholder:text-[var(--mute)] focus:outline-none focus:ring-2 focus:ring-[var(--gold)]"
               />
               <button
                 type="submit"
                 disabled={isSavingBackup}
-                className="px-4 py-2.5 bg-meezan-btn text-white rounded-xl text-xs font-bold transition-colors shrink-0 cursor-pointer flex items-center justify-center gap-1.5 shadow-xs disabled:opacity-50 whitespace-nowrap"
+                className="px-4 py-2.5 bg-[var(--gold)] hover:brightness-105 text-[var(--gi)] rounded-xl text-xs font-bold transition-all shrink-0 cursor-pointer flex items-center justify-center gap-1.5 disabled:opacity-50 whitespace-nowrap"
               >
                 <RefreshCw
-                  className={`h-3.5 w-3.5 text-[#D4AF37] ${isSavingBackup ? 'animate-spin' : ''}`}
+                  className={`h-3.5 w-3.5 ${isSavingBackup && !shouldReduceMotion ? 'animate-spin' : ''}`}
                 />
                 <span>{language === 'en' ? 'Save Checkpoint' : 'سیو بیک اپ'}</span>
               </button>
@@ -911,31 +912,31 @@ export const GoogleDriveBackupHub: React.FC<GoogleDriveBackupHubProps> = ({
           </div>
         )}
 
-        {/* Database Checkpoints List (Unlimited Retention, Size & Date Displayed, Admin Delete) */}
+        {/* Database Checkpoints List */}
         <div className="space-y-3">
-          <div className="flex items-center justify-between border-b border-slate-100 dark:border-zinc-800 pb-2">
-            <h4 className="text-xs font-extrabold text-slate-900 dark:text-zinc-200 flex items-center gap-1.5 uppercase tracking-wider">
-              <History className="h-3.5 w-3.5 text-slate-400" />
+          <div className="flex items-center justify-between border-b border-[var(--line)] pb-2">
+            <h4 className="text-xs font-extrabold text-[var(--ink)] flex items-center gap-1.5 uppercase tracking-wider">
+              <History className="h-3.5 w-3.5 text-[var(--mute)]" />
               <span>
                 {language === 'en'
                   ? `Database Checkpoints & Emergency Snapshots (${backups.length})`
                   : `محفوظ ڈیٹا بیس چیک پوائنٹس (${backups.length})`}
               </span>
             </h4>
-            <span className="text-[11px] text-slate-500 dark:text-zinc-400 font-mono tabular-nums">
+            <span className="text-[11px] text-[var(--mute)] font-mono tabular-nums">
               {language === 'en' ? 'Unlimited Retention Active' : 'مستقل ریکارڈ'}
             </span>
           </div>
 
           {isLoadingBackups ? (
-            <div className="py-8 text-center text-xs text-slate-400 flex flex-col items-center justify-center gap-2">
-              <RefreshCw className="h-5 w-5 animate-spin text-[#059669]" />
+            <div className="py-8 text-center text-xs text-[var(--mute)] flex flex-col items-center justify-center gap-2">
+              <RefreshCw className={`h-5 w-5 text-[var(--gold)] ${shouldReduceMotion ? '' : 'animate-spin'}`} />
               <span>
                 {language === 'en' ? 'Querying stored checkpoints...' : 'پوائنٹس لوڈ ہو رہے ہیں...'}
               </span>
             </div>
           ) : backups.length === 0 ? (
-            <div className="py-8 text-center border border-dashed border-slate-200 dark:border-zinc-800 rounded-xl text-xs text-slate-400">
+            <div className="py-8 text-center border border-dashed border-[var(--line)] rounded-xl text-xs text-[var(--mute)]">
               <p>
                 {language === 'en'
                   ? 'No database checkpoints created yet.'
@@ -943,7 +944,7 @@ export const GoogleDriveBackupHub: React.FC<GoogleDriveBackupHubProps> = ({
               </p>
             </div>
           ) : (
-            <div className="space-y-2 max-h-52 overflow-y-auto pr-1">
+            <div className="space-y-2 max-h-52 overflow-y-auto pe-1">
               {backups.map((bc: any) => {
                 const bType =
                   bc.backupType ||
@@ -971,17 +972,17 @@ export const GoogleDriveBackupHub: React.FC<GoogleDriveBackupHubProps> = ({
                 return (
                   <div
                     key={bc.id}
-                    className="p-3 bg-white dark:bg-zinc-900/60 border border-slate-200/70 dark:border-zinc-800 rounded-xl hover:border-slate-300 dark:hover:border-zinc-700 transition-all flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 shadow-2xs"
+                    className="p-3 bg-[var(--bg)] border border-[var(--line)] rounded-xl hover:border-[var(--gold)]/60 transition-all flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3"
                   >
                     <div className="space-y-1 min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className="text-xs font-bold text-slate-900 dark:text-zinc-100 break-words">
+                        <span className="text-xs font-bold text-[var(--ink)] break-words">
                           {bc.label}
                         </span>
                       </div>
 
-                      <div className="flex items-center gap-2 flex-wrap text-[11px] text-slate-500 dark:text-zinc-400 font-mono tabular-nums">
-                        <span className="font-semibold text-[#059669] dark:text-[#D4AF37]">
+                      <div className="flex items-center gap-2 flex-wrap text-[11px] text-[var(--mute)] font-mono tabular-nums">
+                        <span className="font-semibold text-[var(--good)]">
                           {typeLabel}
                         </span>
                         <span>·</span>
@@ -1013,7 +1014,7 @@ export const GoogleDriveBackupHub: React.FC<GoogleDriveBackupHubProps> = ({
                               bc.size
                             )
                           }
-                          className="px-3 py-1.5 text-[#042F24] dark:text-[#D4AF37] bg-emerald-50 hover:bg-emerald-100 dark:bg-zinc-800 dark:hover:bg-zinc-700 rounded-lg text-xs font-extrabold transition-all duration-200 cursor-pointer whitespace-nowrap"
+                          className="px-3 py-1.5 text-[var(--good)] bg-[var(--good)]/15 hover:bg-[var(--good)]/25 rounded-lg text-xs font-extrabold transition-all duration-200 cursor-pointer whitespace-nowrap"
                         >
                           {language === 'en' ? 'Restore' : 'بحال کریں'}
                         </button>
@@ -1021,7 +1022,7 @@ export const GoogleDriveBackupHub: React.FC<GoogleDriveBackupHubProps> = ({
                           type="button"
                           title="Delete checkpoint (Administrator confirmation required)"
                           onClick={() => onDeleteLocalCheckpoint(bc.id, bc.label)}
-                          className="p-1.5 rounded-lg bg-red-50 hover:bg-red-100 dark:bg-red-950/30 text-red-600 dark:text-red-400 cursor-pointer transition-colors"
+                          className="p-1.5 rounded-lg bg-[#b91c1c]/10 hover:bg-[#b91c1c]/20 text-[#b91c1c] dark:text-[#f08a6b] cursor-pointer transition-colors"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>

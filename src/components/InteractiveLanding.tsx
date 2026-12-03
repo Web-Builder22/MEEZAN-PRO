@@ -1,11 +1,10 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   BookOpen,
   Users,
   TrendingUp,
   ShieldCheck,
   Download,
-  Check,
   CheckCircle2,
   ChevronDown,
   ArrowRight,
@@ -17,7 +16,6 @@ import {
   UserCheck,
   BellRing,
   X,
-  LayoutDashboard,
   Phone,
   Mail,
   MapPin,
@@ -30,7 +28,7 @@ import LanguageToggle from './LanguageToggle';
 import ThemeToggle from './ThemeToggle';
 import { AuthScreenMode } from './AuthPages';
 import { BRAND, MeezanFlowLogo } from '../brand';
-import { motion } from 'motion/react';
+import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 
 interface InteractiveLandingProps {
   language: 'en' | 'ur';
@@ -51,8 +49,15 @@ export default function InteractiveLanding({
   handleInstallClick,
   t
 }: InteractiveLandingProps) {
+  const prefersReduced = useReducedMotion();
+  const [canHoverPointer, setCanHoverPointer] = useState(false);
+
   // Sticky navbar scroll state
   const [isScrolled, setIsScrolled] = useState(false);
+
+  // Hero 3D stack pointer tilt state
+  const heroStageRef = useRef<HTMLDivElement | null>(null);
+  const [heroTilt, setHeroTilt] = useState({ rx: 0, ry: 0 });
 
   // Benefits Interactive Audience Tab State
   const [activeAudience, setActiveAudience] = useState<
@@ -73,8 +78,27 @@ export default function InteractiveLanding({
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
-  // Smooth easing cubic-bezier(0.16, 1, 0.3, 1) with 0.6s transition duration
-  const smoothEase = [0.16, 1, 0.3, 1] as const;
+  useEffect(() => {
+    if (typeof window !== 'undefined' && window.matchMedia) {
+      const mq = window.matchMedia('(hover: hover)');
+      setCanHoverPointer(mq.matches);
+      const listener = (ev: MediaQueryListEvent) => setCanHoverPointer(ev.matches);
+      mq.addEventListener('change', listener);
+      return () => mq.removeEventListener('change', listener);
+    }
+  }, []);
+
+  const handleHeroMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!canHoverPointer || prefersReduced || !heroStageRef.current) return;
+    const r = heroStageRef.current.getBoundingClientRect();
+    const x = (e.clientX - r.left) / r.width - 0.5;
+    const y = (e.clientY - r.top) / r.height - 0.5;
+    setHeroTilt({ rx: -y * 16, ry: x * 16 });
+  };
+
+  const resetHeroTilt = () => setHeroTilt({ rx: 0, ry: 0 });
+
+  const smoothEase = [0.2, 0.8, 0.2, 1] as const;
 
   // Contact / Help form state
   const [contactName, setContactName] = useState('');
@@ -83,20 +107,70 @@ export default function InteractiveLanding({
   const [contactMessage, setContactMessage] = useState('');
   const [isSubmittingMessage, setIsSubmittingMessage] = useState(false);
   const [messageSuccess, setMessageSuccess] = useState(false);
+  const [messageEmailSent, setMessageEmailSent] = useState(false);
+  const [messageError, setMessageError] = useState('');
+  const [fallbackMailtoUrl, setFallbackMailtoUrl] = useState('');
 
-  const handleSendMessage = (e: React.FormEvent) => {
+  const handleSendMessage = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!contactName.trim() || !contactMessage.trim()) return;
+    if (!contactName.trim() || !contactEmail.trim() || !contactMessage.trim()) return;
     setIsSubmittingMessage(true);
-    setTimeout(() => {
-      setIsSubmittingMessage(false);
+    setMessageError('');
+    setMessageSuccess(false);
+
+    const trimmedName = contactName.trim();
+    const trimmedContact = contactEmail.trim();
+    const trimmedSubject =
+      contactSubject.trim() || `${BRAND.name} Support Inquiry from ${trimmedName}`;
+    const trimmedMessage = contactMessage.trim();
+
+    const encodedSubject = encodeURIComponent(trimmedSubject);
+    const encodedBody = encodeURIComponent(
+      `Name: ${trimmedName}\nContact: ${trimmedContact}\n\nMessage:\n${trimmedMessage}`
+    );
+    const mailtoHref = `mailto:mnomi4884@gmail.com?subject=${encodedSubject}&body=${encodedBody}`;
+
+    try {
+      const response = await fetch('/api/inquiries', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: trimmedName,
+          contact: trimmedContact,
+          subject: trimmedSubject,
+          message: trimmedMessage
+        })
+      });
+      const data = await response.json().catch(() => ({}));
+
+      if (!response.ok) {
+        setMessageError(
+          data?.error ||
+            (language === 'en'
+              ? 'Could not send inquiry right now. Please try the email link below.'
+              : 'پیغام بھیجنے میں مسئلہ آیا۔ براہ کرم نیچے دیے گئے ای میل لنک سے رابطہ کریں۔')
+        );
+        setFallbackMailtoUrl(mailtoHref);
+        return;
+      }
+
+      setMessageEmailSent(Boolean(data?.emailSent));
+      setFallbackMailtoUrl(data?.emailSent ? '' : mailtoHref);
       setMessageSuccess(true);
       setContactName('');
       setContactEmail('');
       setContactSubject('');
       setContactMessage('');
-      setTimeout(() => setMessageSuccess(false), 5000);
-    }, 600);
+    } catch {
+      setMessageError(
+        language === 'en'
+          ? 'Network error while sending inquiry. Use the direct email button to send to mnomi4884@gmail.com.'
+          : 'نیٹ ورک خرابی۔ براہ کرم براہ راست ای میل بٹن سے mnomi4884@gmail.com پر بھیجیں۔'
+      );
+      setFallbackMailtoUrl(mailtoHref);
+    } finally {
+      setIsSubmittingMessage(false);
+    }
   };
 
   const scrollToSection = (id: string) => {
@@ -106,7 +180,7 @@ export default function InteractiveLanding({
     }
   };
 
-  // Consolidated Core Platform Capabilities (3x2 CSS Grid)
+  // Core Platform Capabilities (3x2 Grid)
   const features = [
     {
       icon: BookOpen,
@@ -164,7 +238,7 @@ export default function InteractiveLanding({
     }
   ];
 
-  // Redesigned Workspace Initialization & Workflow Cards (matching clean feature card styling)
+  // Workflow Steps
   const workflowSteps = [
     {
       number: '01',
@@ -397,16 +471,19 @@ export default function InteractiveLanding({
   const AudienceIcon = currentAudience.icon;
 
   return (
-    <div className="flex-1 flex flex-col bg-white dark:bg-zinc-950 text-slate-900 dark:text-zinc-100 font-sans selection:bg-[#064E3B] selection:text-[#D4AF37]">
+    <div className="flex-1 flex flex-col bg-[var(--bg)] text-[var(--ink)] font-sans selection:bg-[var(--gold)] selection:text-[var(--gi)]">
       {/* 1. STICKY NAVBAR */}
-      <header
-        className={`sticky top-0 z-50 transition-all duration-200 px-4 sm:px-8 ${
+      <motion.header
+        initial={prefersReduced ? false : { y: -28, opacity: 0 }}
+        animate={{ y: 0, opacity: 1 }}
+        transition={{ duration: 0.6, ease: smoothEase }}
+        className={`sticky top-[env(safe-area-inset-top,0px)] z-50 transition-all duration-200 px-4 sm:px-6 ${
           isScrolled
-            ? 'bg-white/95 dark:bg-zinc-900/95 backdrop-blur-md border-b border-slate-200/90 dark:border-zinc-800 shadow-2xs'
-            : 'bg-white/90 dark:bg-zinc-950/90 backdrop-blur-xs border-b border-slate-200/60 dark:border-zinc-800/60'
+            ? 'bg-[var(--bg)]/92 backdrop-blur-md border-b border-[var(--line)] shadow-sm'
+            : 'bg-[var(--bg)]/88 backdrop-blur-md border-b border-[var(--line)]'
         }`}
       >
-        <div className="max-w-7xl mx-auto h-16 flex items-center justify-between gap-8">
+        <div className="max-w-[1120px] mx-auto h-[66px] flex items-center justify-between gap-3">
           {/* Brand Logo */}
           <a
             href="#top"
@@ -414,67 +491,62 @@ export default function InteractiveLanding({
               e.preventDefault();
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
-            className="flex items-center gap-2.5 shrink-0 group focus:outline-none"
+            className="flex items-center gap-2.5 shrink-0 focus:outline-none"
           >
             <MeezanFlowLogo size="md" />
-            <div className="flex flex-col">
-              <span className="text-base sm:text-lg font-extrabold tracking-tight text-slate-900 dark:text-white whitespace-nowrap leading-none">
-                Meezan<span className="text-[#059669] dark:text-[#D4AF37]">Flow</span>
-              </span>
-              <span className="text-[10px] font-medium text-slate-500 dark:text-zinc-400 hidden lg:inline mt-0.5">
-                {BRAND.tagline}
-              </span>
-            </div>
+            <span className="text-[16px] sm:text-[19px] font-extrabold font-[var(--head)] tracking-tight text-[var(--ink)] whitespace-nowrap">
+              {BRAND.name}
+            </span>
           </a>
 
-          {/* Navigation Links */}
-          <nav className="hidden md:flex items-center gap-7 text-xs sm:text-sm font-semibold text-slate-700 dark:text-zinc-300">
+          {/* Desktop Navigation Links */}
+          <nav className="hidden lg:flex items-center gap-6 text-[14px] font-medium text-[var(--mute)]">
             <button
               type="button"
               onClick={() => scrollToSection('features')}
-              className="hover:text-[#059669] dark:hover:text-[#D4AF37] transition-colors cursor-pointer whitespace-nowrap"
+              className="hover:text-[var(--ink)] transition-colors cursor-pointer whitespace-nowrap"
             >
               {language === 'en' ? 'Features' : 'خصوصیات'}
             </button>
             <button
               type="button"
               onClick={() => scrollToSection('how-it-works')}
-              className="hover:text-[#059669] dark:hover:text-[#D4AF37] transition-colors cursor-pointer whitespace-nowrap"
+              className="hover:text-[var(--ink)] transition-colors cursor-pointer whitespace-nowrap"
             >
               {language === 'en' ? 'How It Works' : 'طریقہ کار'}
             </button>
             <button
               type="button"
               onClick={() => scrollToSection('benefits')}
-              className="hover:text-[#059669] dark:hover:text-[#D4AF37] transition-colors cursor-pointer whitespace-nowrap"
+              className="hover:text-[var(--ink)] transition-colors cursor-pointer whitespace-nowrap"
             >
               {language === 'en' ? 'Benefits' : 'فوائد'}
             </button>
             <button
               type="button"
               onClick={() => scrollToSection('faq')}
-              className="hover:text-[#059669] dark:hover:text-[#D4AF37] transition-colors cursor-pointer whitespace-nowrap"
+              className="hover:text-[var(--ink)] transition-colors cursor-pointer whitespace-nowrap"
             >
               {language === 'en' ? 'FAQ' : 'سوالات'}
             </button>
             <button
               type="button"
               onClick={() => scrollToSection('support')}
-              className="hover:text-[#059669] dark:hover:text-[#D4AF37] transition-colors cursor-pointer whitespace-nowrap"
+              className="hover:text-[var(--ink)] transition-colors cursor-pointer whitespace-nowrap"
             >
               {language === 'en' ? 'Support' : 'مدد و رابطہ'}
             </button>
           </nav>
 
           {/* Actions Zone */}
-          <div className="flex items-center gap-2.5 shrink-0">
+          <div className="flex items-center gap-2 shrink-0">
             {showInstallBtn && (
               <button
                 type="button"
                 onClick={handleInstallClick}
-                className="hidden xl:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-slate-700 dark:text-zinc-300 text-xs font-semibold hover:bg-slate-50 dark:hover:bg-zinc-800 transition-colors cursor-pointer whitespace-nowrap"
+                className="hidden xl:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-[var(--line)] bg-transparent text-[var(--ink)] text-xs font-semibold hover:border-[var(--gold)] transition-colors cursor-pointer whitespace-nowrap"
               >
-                <Download className="h-3.5 w-3.5 text-[#059669] dark:text-[#D4AF37]" />
+                <Download className="h-3.5 w-3.5 text-[var(--gold)]" />
                 <span>{t.installApp}</span>
               </button>
             )}
@@ -483,897 +555,881 @@ export default function InteractiveLanding({
             <button
               type="button"
               onClick={() => onOpenAuth('login')}
-              className="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-800 dark:text-zinc-200 hover:text-slate-950 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer whitespace-nowrap"
+              className="hidden sm:inline-flex px-4 py-2 rounded-[10px] border border-[var(--line)] hover:border-[var(--gold)] bg-transparent text-[var(--ink)] text-[14px] font-semibold transition-colors cursor-pointer whitespace-nowrap"
             >
               {language === 'en' ? 'Login' : 'لاگ ان'}
             </button>
             <button
               type="button"
               onClick={() => onOpenAuth('signup')}
-              className="px-4 py-2 rounded-xl bg-meezan-btn text-white text-xs sm:text-sm font-bold shadow-xs transition-all cursor-pointer whitespace-nowrap"
+              className="px-3.5 sm:px-5 py-2 sm:py-2.5 rounded-[10px] bg-[var(--gold)] text-[var(--gi)] text-xs sm:text-[14px] font-semibold hover:-translate-y-0.5 hover:shadow-md transition-all cursor-pointer whitespace-nowrap"
             >
               {language === 'en' ? 'Get Started' : 'مفت شروع کریں'}
             </button>
           </div>
         </div>
-      </header>
+      </motion.header>
 
-      {/* 2. HERO SECTION */}
-      <section id="top" className="relative pt-12 pb-16 lg:pt-16 lg:pb-20 px-4 sm:px-8 overflow-hidden bg-white dark:bg-zinc-950">
-        {/* Subtle architectural grid background */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_right,#e2e8f0_1px,transparent_1px),linear-gradient(to_bottom,#e2e8f0_1px,transparent_1px)] dark:bg-[linear-gradient(to_right,#18181b_1px,transparent_1px),linear-gradient(to_bottom,#18181b_1px,transparent_1px)] bg-[size:4rem_4rem] [mask-image:radial-gradient(ellipse_70%_50%_at_50%_0%,#000_70%,transparent_100%)] opacity-45"
-        />
-
-        {/* Ambient Floating Emerald & Gold Gradient Shapes */}
-        <motion.div
-          aria-hidden="true"
-          animate={{ y: [0, -16, 0], x: [0, 10, 0] }}
-          transition={{ duration: 10, repeat: Infinity, ease: 'easeInOut' }}
-          className="pointer-events-none absolute -top-20 left-1/4 h-80 w-80 rounded-full bg-emerald-600/12 dark:bg-emerald-500/15 blur-3xl"
-        />
-        <motion.div
-          aria-hidden="true"
-          animate={{ y: [0, 18, 0], x: [0, -12, 0] }}
-          transition={{ duration: 12, repeat: Infinity, ease: 'easeInOut' }}
-          className="pointer-events-none absolute top-28 right-10 h-72 w-72 rounded-full bg-[#D4AF37]/15 dark:bg-[#D4AF37]/12 blur-3xl"
-        />
-
-        <div className="relative max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-10 items-center">
-          {/* Left Column: Headline, Single Punchy High-Contrast Sentence & Primary CTAs */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-            className="lg:col-span-6 text-left space-y-6"
-          >
-            <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[#064E3B] dark:text-[#D4AF37]">
-              <span>MeezanFlow Financial Suite</span>
-              <span aria-hidden="true">·</span>
-              <span>{language === 'en' ? 'Intelligent Business Ledger' : 'پاکستانی کاروبار کے لیے'}</span>
-            </div>
-
-            <h1 className="text-4xl sm:text-5xl lg:text-[54px] font-extrabold text-slate-900 dark:text-white tracking-tight leading-[1.08] text-balance">
-              {language === 'en' ? (
-                <>
-                  Every Account.{' '}
-                  <span className="text-[#064E3B] dark:text-[#10B981] underline decoration-[#D4AF37] decoration-2 underline-offset-8">
-                    Perfectly Balanced.
-                  </span>
-                </>
-              ) : (
-                <>
-                  ہر کھاتا۔{' '}
-                  <span className="text-[#064E3B] dark:text-[#D4AF37]">مکمل توازن کے ساتھ۔</span>
-                </>
-              )}
-            </h1>
-
-            {/* Single punchy sentence with larger font size and high contrast */}
-            <p className="text-lg sm:text-xl font-semibold text-slate-800 dark:text-zinc-100 leading-relaxed max-w-xl">
-              {language === 'en'
-                ? 'Manage customer ledgers, automate credit and debit tracking, and send instant WhatsApp statements from one intelligent workspace.'
-                : 'ایک ہی جدید پلیٹ فارم سے گاہکوں کے کھاتے، ادھار و وصولی اور واٹس ایپ اسٹیٹمنٹس کو مکمل درستگی کے ساتھ منظم کریں۔'}
-            </p>
-
-            {/* Primary & Secondary CTAs */}
-            <div className="pt-2 flex flex-wrap items-center gap-3.5">
-              <motion.button
-                whileHover={{ y: -2 }}
-                whileTap={{ scale: 0.98 }}
-                type="button"
-                onClick={() => onOpenAuth('signup')}
-                className="inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-xl bg-meezan-btn text-white font-bold text-sm sm:text-base shadow-md transition-all cursor-pointer whitespace-nowrap"
+      <main className="overflow-x-clip">
+        {/* 2. HERO SECTION */}
+        <section id="top" className="py-10 sm:py-14 lg:py-[72px] px-4 sm:px-6">
+          <div className="max-w-[1120px] mx-auto grid grid-cols-1 lg:grid-cols-[1.05fr_0.95fr] gap-10 lg:gap-12 items-center">
+            {/* Left Column: Headline, Lead, CTAs & Quiet Metadata */}
+            <div className="text-start">
+              <motion.div
+                initial={prefersReduced ? false : { opacity: 0, y: 24 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.65, ease: smoothEase }}
+                className="text-[13px] font-semibold text-[var(--gold)] mb-3.5 flex flex-wrap items-center gap-2"
               >
-                <span>{language === 'en' ? 'Get Started' : 'مفت اکاؤنٹ بنائیں'}</span>
-                <ArrowRight className="h-4 w-4" />
-              </motion.button>
+                <span>MeezanFlow Financial Suite</span>
+                <span aria-hidden="true">·</span>
+                <span>{language === 'en' ? 'Intelligent Business Ledger' : 'پاکستانی کاروبار کے لیے'}</span>
+              </motion.div>
 
-              <motion.button
-                whileHover={{ y: -2 }}
-                whileTap={{ scale: 0.98 }}
-                type="button"
-                onClick={() => onOpenAuth('login')}
-                className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl border border-slate-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 hover:bg-slate-50 dark:hover:bg-zinc-800 text-slate-900 dark:text-zinc-100 font-bold text-sm sm:text-base transition-all cursor-pointer whitespace-nowrap"
+              <motion.h1
+                initial={prefersReduced ? false : { opacity: 0, y: 28 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.7, delay: 0.08, ease: smoothEase }}
+                className="font-[var(--head)] font-extrabold text-[var(--ink)] tracking-[-0.02em] leading-[1.08] text-[clamp(36px,5.8vw,68px)]"
               >
-                <span>{language === 'en' ? 'Login to Account' : 'لاگ ان کریں'}</span>
-              </motion.button>
-            </div>
+                {language === 'en' ? (
+                  <>
+                    <span className="block">Every Account.</span>
+                    <span className="block text-[var(--gold)]">Perfectly Balanced.</span>
+                  </>
+                ) : (
+                  <>
+                    <span className="block">ہر کھاتا۔</span>
+                    <span className="block text-[var(--gold)]">مکمل توازن کے ساتھ۔</span>
+                  </>
+                )}
+              </motion.h1>
 
-            {/* Quiet Unboxed Metadata */}
-            <div className="pt-2 flex flex-wrap items-center gap-x-3 gap-y-2 text-xs font-semibold text-slate-600 dark:text-zinc-300">
-              <span>{language === 'en' ? 'Cloud-synced ledgers' : 'کلاؤڈ بیک اپ'}</span>
-              <span aria-hidden="true">·</span>
-              <span>{language === 'en' ? 'WhatsApp PDF statements' : 'واٹس ایپ پی ڈی ایف رپورٹ'}</span>
-              <span aria-hidden="true">·</span>
-              <span>{language === 'en' ? 'Firebase Authentication' : 'فائر بیس سیکیورٹی'}</span>
-            </div>
-          </motion.div>
-
-          {/* Right Column: Meezan Flow Promotional Image */}
-          <motion.div
-            initial={{ opacity: 0, y: 24, scale: 0.98 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            transition={{ duration: 0.5, delay: 0.1, ease: [0.22, 1, 0.36, 1] }}
-            className="lg:col-span-6"
-          >
-            <div className="rounded-2xl border border-slate-200/90 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-xl overflow-hidden">
-              <img
-                src="/assets/aistudio/Shopkeeper_Promoting_Meezan_Flow_Card_b6c05299.png"
-                alt="Meezan Flow — Smart Digital Khata & Business Ledger"
-                className="w-full h-auto object-cover block"
-                loading="eager"
-              />
-            </div>
-          </motion.div>
-        </div>
-      </section>
-
-      {/* 4. CONSOLIDATED CORE PLATFORM CAPABILITIES SECTION (3x2 CSS Grid) */}
-      <section
-        id="features"
-        className="py-20 lg:py-24 px-4 sm:px-8 bg-[#FAF9F6] dark:bg-zinc-900/50 border-t border-slate-200/80 dark:border-zinc-800"
-      >
-        <div className="max-w-7xl mx-auto">
-          {/* Section Heading with Smooth Scroll-Triggered Entrance */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, margin: '-50px' }}
-            transition={{ duration: 0.6, ease: smoothEase }}
-            className="max-w-2xl text-left mb-12 space-y-3"
-          >
-            <div className="text-xs font-extrabold uppercase tracking-wider text-[#059669] dark:text-[#D4AF37]">
-              {language === 'en' ? 'Core Platform Capabilities' : 'پلیٹ فارم کی بنیادی خصوصیات'}
-            </div>
-            <h2 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight text-balance">
-              {language === 'en'
-                ? 'Everything you need to run a balanced financial workflow'
-                : 'مکمل اور شفاف کاروباری حساب کتاب چلانے کے لیے تمام ضروری فیچرز'}
-            </h2>
-            <p className="text-sm sm:text-base font-medium text-slate-700 dark:text-zinc-300 leading-relaxed">
-              {language === 'en'
-                ? 'Purpose-built financial tools that keep your customer receivables, supplier payables, and daily cash drawer accurate.'
-                : 'ایسے مالیاتی ٹولز جو آپ کے گاہکوں کے بقایا جات، سپلائرز کی ادائیگیوں اور روزانہ کی نقد رقم کو ہمیشہ درست رکھتے ہیں۔'}
-            </p>
-          </motion.div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 text-left">
-            {features.map((feat, idx) => {
-              const Icon = feat.icon;
-              return (
-                <motion.div
-                  key={idx}
-                  initial={{ opacity: 0, y: 20 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true, margin: '-30px' }}
-                  transition={{ duration: 0.6, delay: idx * 0.12, ease: smoothEase }}
-                  whileHover={{ y: -4 }}
-                  className="interactive-card group bg-white dark:bg-zinc-900 rounded-2xl border border-slate-200/90 dark:border-zinc-800 p-6 flex flex-col justify-between hover:border-[#059669]/60 dark:hover:border-[#D4AF37]/50 shadow-2xs cursor-pointer"
-                >
-                  <div className="space-y-4">
-                    <div className="h-11 w-11 rounded-xl bg-emerald-50 dark:bg-zinc-800 group-hover:bg-[#064E3B] dark:group-hover:bg-[#D4AF37]/20 text-[#064E3B] dark:text-emerald-400 group-hover:text-[#D4AF37] flex items-center justify-center transition-colors">
-                      <Icon className="h-5 w-5" />
-                    </div>
-                    <h3 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white tracking-tight">
-                      {feat.title}
-                    </h3>
-                    <p className="text-sm text-slate-600 dark:text-zinc-300 leading-relaxed">
-                      {feat.description}
-                    </p>
-                  </div>
-
-                  <div className="pt-5 mt-5 border-t border-slate-100 dark:border-zinc-800/80 flex items-center justify-between text-xs font-bold text-[#064E3B] dark:text-emerald-400">
-                    <span>{feat.detail}</span>
-                    <ArrowRight className="h-4 w-4 text-[#059669] dark:text-[#D4AF37] group-hover:translate-x-0.5 transition-all" />
-                  </div>
-                </motion.div>
-              );
-            })}
-          </div>
-        </div>
-      </section>
-
-      {/* 5. MID-PAGE CALL-TO-ACTION BANNER (Right after Features section) */}
-      <section className="py-12 sm:py-16 px-4 sm:px-8 bg-white dark:bg-zinc-950">
-        <div className="max-w-7xl mx-auto">
-          <div className="bg-meezan-header text-white rounded-3xl border border-emerald-700/40 p-8 sm:p-10 lg:p-12 shadow-lg flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
-            <div className="space-y-2 text-left max-w-2xl">
-              <span className="inline-block text-xs font-extrabold uppercase tracking-wider text-[#D4AF37]">
-                {language === 'en' ? 'Start Your Digital Ledger Today' : 'آج ہی اپنا ڈیجیٹل کھاتا شروع کریں'}
-              </span>
-              <h2 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
+              <motion.p
+                initial={prefersReduced ? false : { opacity: 0, y: 28 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.7, delay: 0.16, ease: smoothEase }}
+                className="text-[17px] sm:text-[18px] text-[var(--mute)] max-w-[48ch] my-5 leading-relaxed"
+              >
                 {language === 'en'
-                  ? 'Ready to balance your business accounts?'
-                  : 'کیا آپ اپنے کاروباری حساب کتاب کو متوازن بنانے کے لیے تیار ہیں؟'}
+                  ? 'Manage customer ledgers, automate credit and debit tracking, and send instant WhatsApp statements from one intelligent workspace.'
+                  : 'ایک ہی جدید پلیٹ فارم سے گاہکوں کے کھاتے، ادھار و وصولی اور واٹس ایپ اسٹیٹمنٹس کو مکمل درستگی کے ساتھ منظم کریں۔'}
+              </motion.p>
+
+              <motion.div
+                initial={prefersReduced ? false : { opacity: 0, y: 28 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.7, delay: 0.24, ease: smoothEase }}
+                className="flex flex-wrap items-center gap-3 mt-6"
+              >
+                <button
+                  type="button"
+                  onClick={() => onOpenAuth('signup')}
+                  className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-[10px] bg-[var(--gold)] text-[var(--gi)] font-semibold text-[15px] hover:-translate-y-0.5 hover:shadow-[0_10px_24px_-8px_var(--gold)] transition-all cursor-pointer whitespace-nowrap"
+                >
+                  <span>{language === 'en' ? 'Get Started' : 'مفت اکاؤنٹ بنائیں'}</span>
+                  <ArrowRight className="h-4 w-4 rtl:rotate-180" />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => onOpenAuth('login')}
+                  className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-[10px] border border-[var(--line)] hover:border-[var(--gold)] bg-transparent text-[var(--ink)] font-semibold text-[15px] transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  <span>{language === 'en' ? 'Login to Account' : 'لاگ ان کریں'}</span>
+                </button>
+              </motion.div>
+
+              <motion.div
+                initial={prefersReduced ? false : { opacity: 0, y: 24 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.7, delay: 0.32, ease: smoothEase }}
+                className="mt-7 flex flex-wrap gap-x-5 gap-y-2.5 text-[13.5px] text-[var(--mute)]"
+              >
+                <span className="ps-3 border-s-2 border-[var(--gold)]">
+                  {language === 'en' ? 'Cloud-synced ledgers' : 'کلاؤڈ بیک اپ'}
+                </span>
+                <span className="ps-3 border-s-2 border-[var(--gold)]">
+                  {language === 'en' ? 'WhatsApp PDF statements' : 'واٹس ایپ پی ڈی ایف رپورٹ'}
+                </span>
+                <span className="ps-3 border-s-2 border-[var(--gold)]">
+                  {language === 'en' ? 'Firebase Authentication' : 'فائر بیس سیکیورٹی'}
+                </span>
+              </motion.div>
+            </div>
+
+            {/* Right Column: 3D Tilting Ledger Stack + Spinning Gold Emblem */}
+            <motion.div
+              ref={heroStageRef}
+              onPointerMove={handleHeroMove}
+              onPointerLeave={resetHeroTilt}
+              initial={prefersReduced ? false : { opacity: 0, y: 36 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.85, delay: 0.2, ease: smoothEase }}
+              className="grid place-items-center py-4 lg:py-0"
+              style={{ perspective: '1200px' }}
+            >
+              <div
+                className="relative w-full transition-transform duration-200 ease-out"
+                style={{
+                  transformStyle: 'preserve-3d',
+                  transform: prefersReduced
+                    ? 'none'
+                    : `rotateY(${heroTilt.ry}deg) rotateX(${heroTilt.rx}deg)`
+                }}
+              >
+                {/* Depth Plate 1 */}
+                <div
+                  aria-hidden="true"
+                  className="hidden sm:block absolute inset-0 rounded-[22px] border border-[var(--line)] bg-[var(--bg2)] opacity-45 pointer-events-none"
+                  style={{ transform: 'translateZ(-70px) translate(22px, 22px)' }}
+                />
+                {/* Depth Plate 2 */}
+                <div
+                  aria-hidden="true"
+                  className="hidden sm:block absolute inset-0 rounded-[22px] border border-[var(--line)] bg-[var(--bg2)] opacity-80 pointer-events-none"
+                  style={{ transform: 'translateZ(-35px) translate(11px, 11px)' }}
+                />
+
+                {/* Spinning Gold Meezan Seal */}
+                <div
+                  aria-hidden="true"
+                  className={`hidden sm:grid place-items-center absolute -end-4 -top-6 w-[72px] h-[72px] rounded-full text-[var(--gi)] font-extrabold text-[26px] select-none shadow-[0_18px_30px_-10px_rgba(0,0,0,0.5)] z-10 ${
+                    prefersReduced ? '' : 'mf-coin-spin'
+                  }`}
+                  style={{
+                    background: 'radial-gradient(circle at 30% 30%, #f5de8a, var(--gold) 55%, #8a6a00)',
+                    fontFamily: '"Noto Nastaliq Urdu", var(--head)'
+                  }}
+                >
+                  م
+                </div>
+
+                {/* Main Promotional Image Frame */}
+                <div className="relative rounded-[22px] overflow-hidden border border-[var(--line)] bg-[var(--card)] shadow-[0_40px_80px_-30px_rgba(0,0,0,0.6)]">
+                  <img
+                    src="/assets/aistudio/Shopkeeper_Promoting_Meezan_Flow_Card_b6c05299.png"
+                    alt="Meezan Flow — Smart Digital Khata & Business Ledger"
+                    className="w-full h-auto object-cover block"
+                    loading="eager"
+                  />
+                </div>
+              </div>
+            </motion.div>
+          </div>
+        </section>
+
+        {/* 3. CORE PLATFORM CAPABILITIES (3x2 Grid with Alternating 3D Reveal) */}
+        <section id="features" className="py-20 border-t border-[var(--line)] overflow-x-clip px-4 sm:px-6">
+          <div className="max-w-[1120px] mx-auto">
+            <motion.div
+              initial={prefersReduced ? false : { opacity: 0, y: 36 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.2 }}
+              transition={{ duration: 0.7, ease: smoothEase }}
+              className="max-w-[700px] mb-11 text-start"
+            >
+              <h2 className="text-[clamp(28px,4vw,46px)] font-extrabold text-[var(--ink)] leading-[1.15]">
+                {language === 'en'
+                  ? 'Everything you need to run a balanced financial workflow'
+                  : 'مکمل اور شفاف کاروباری حساب کتاب چلانے کے لیے تمام ضروری فیچرز'}
               </h2>
-              <p className="text-sm sm:text-base text-emerald-100 font-medium leading-relaxed">
+              <p className="text-[var(--mute)] mt-3.5 text-base">
                 {language === 'en'
-                  ? 'Join shopkeepers, wholesalers, and business owners managing every rupee with zero paperwork.'
-                  : 'ہزاروں دکانداروں اور تاجروں کی طرح اپنے کاروبار کے ہر روپے کا حساب مکمل اعتماد سے رکھیں۔'}
+                  ? 'Purpose-built financial tools that keep your customer receivables, supplier payables, and daily cash drawer accurate.'
+                  : 'ایسے مالیاتی ٹولز جو آپ کے گاہکوں کے بقایا جات، سپلائرز کی ادائیگیوں اور روزانہ کی نقد رقم کو ہمیشہ درست رکھتے ہیں۔'}
               </p>
-            </div>
+              <div className="text-[13px] font-semibold text-[var(--gold)] mt-3.5">
+                {language === 'en' ? 'Core Platform Capabilities' : 'پلیٹ فارم کی بنیادی خصوصیات'}
+              </div>
+            </motion.div>
 
-            <div className="flex flex-wrap items-center gap-3 shrink-0">
-              <button
-                type="button"
-                onClick={() => onOpenAuth('signup')}
-                className="inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-xl bg-[#D4AF37] hover:bg-[#C5A028] text-[#042F24] font-extrabold text-sm sm:text-base shadow-sm transition-all cursor-pointer whitespace-nowrap"
-              >
-                <span>{language === 'en' ? 'Get Started' : 'مفت اکاؤنٹ بنائیں'}</span>
-                <ArrowRight className="h-4 w-4" />
-              </button>
-              <button
-                type="button"
-                onClick={() => onOpenAuth('login')}
-                className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl border border-emerald-500/50 bg-emerald-950/50 hover:bg-emerald-900/60 text-white font-bold text-sm sm:text-base transition-all cursor-pointer whitespace-nowrap"
-              >
-                <span>{language === 'en' ? 'Login' : 'لاگ ان کریں'}</span>
-              </button>
+            <div
+              className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 text-start"
+              style={{ perspective: '1100px' }}
+            >
+              {features.map((feat, idx) => {
+                const Icon = feat.icon;
+                const fromDown = idx % 2 === 1;
+                return (
+                  <motion.div
+                    key={idx}
+                    initial={
+                      prefersReduced
+                        ? false
+                        : { opacity: 0, y: fromDown ? -42 : 42, rotateX: fromDown ? -12 : 12 }
+                    }
+                    whileInView={{ opacity: 1, y: 0, rotateX: 0 }}
+                    viewport={{ once: true, amount: 0.12 }}
+                    transition={{ duration: 0.75, delay: (idx % 3) * 0.08, ease: smoothEase }}
+                    whileHover={canHoverPointer && !prefersReduced ? { y: -4 } : undefined}
+                    className="group bg-[var(--card)] border border-[var(--line)] hover:border-[var(--gold)] rounded-[18px] p-6 flex flex-col justify-between transition-colors shadow-sm"
+                    style={{ transformStyle: 'preserve-3d' }}
+                  >
+                    <div>
+                      <div className="h-10 w-10 rounded-[10px] bg-[var(--bg2)] border border-[var(--line)] text-[var(--gold)] flex items-center justify-center mb-4">
+                        <Icon className="h-5 w-5" />
+                      </div>
+                      <h3 className="text-[20px] font-bold text-[var(--ink)] mb-2.5 leading-snug">
+                        {feat.title}
+                      </h3>
+                      <p className="text-[14.5px] text-[var(--mute)] mb-3.5 leading-relaxed">
+                        {feat.description}
+                      </p>
+                    </div>
+                    <b className="text-[13px] font-semibold text-[var(--gold)] pt-3 border-t border-dashed border-[var(--line)] block">
+                      {feat.detail}
+                    </b>
+                  </motion.div>
+                );
+              })}
             </div>
           </div>
-        </div>
-      </section>
+        </section>
 
-      {/* 6. WORKSPACE INITIALIZATION & HOW IT WORKS (Redesigned to strictly match clean feature card layout) */}
-      <section
-        id="how-it-works"
-        className="py-20 lg:py-24 px-4 sm:px-8 bg-white dark:bg-zinc-900 border-y border-slate-200/80 dark:border-zinc-800"
-      >
-        <div className="max-w-7xl mx-auto">
-          {/* Section Heading with Smooth Scroll-Triggered Entrance */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, margin: '-50px' }}
-            transition={{ duration: 0.6, ease: smoothEase }}
-            className="max-w-2xl text-left mb-12 space-y-3"
-          >
-            <div className="text-xs font-extrabold uppercase tracking-wider text-[#059669] dark:text-[#D4AF37]">
-              {language === 'en' ? 'Workspace Initialization & Setup' : 'کاروباری پروفائل اور طریقہ کار'}
-            </div>
-            <h2 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight text-balance">
-              {language === 'en'
-                ? 'Three simple steps from paper registers to structured digital accounts'
-                : 'کاغذی رجسٹر سے جدید ڈیجیٹل کھاتے تک صرف تین آسان مراحل'}
-            </h2>
-            <p className="text-sm sm:text-base font-medium text-slate-700 dark:text-zinc-300 leading-relaxed">
-              {language === 'en'
-                ? 'Set up your Workspace Initialization, add customer folders, and start tracking balances in minutes.'
-                : 'منٹوں میں اپنا کاروباری پروفائل تیار کریں، گاہک فولڈرز بنائیں اور بقایا جات ٹریک کریں۔'}
-            </p>
-          </motion.div>
+        {/* 4. MID-PAGE CALL-TO-ACTION BANNER */}
+        <section className="pb-20 px-4 sm:px-6">
+          <div className="max-w-[1120px] mx-auto">
+            <motion.div
+              initial={prefersReduced ? false : { opacity: 0, y: -36, rotateX: -10 }}
+              whileInView={{ opacity: 1, y: 0, rotateX: 0 }}
+              viewport={{ once: true, amount: 0.2 }}
+              transition={{ duration: 0.75, ease: smoothEase }}
+              className="rounded-[24px] p-7 sm:p-11 flex flex-wrap gap-7 justify-between items-center border border-[#1d6a54] text-[#f4efe2]"
+              style={{ background: 'linear-gradient(135deg, #022c22, #064e3b)' }}
+            >
+              <div className="max-w-[54ch] text-start">
+                <div className="text-[13px] font-semibold text-[#e8c95a] mb-2">
+                  {language === 'en' ? 'Start Your Digital Ledger Today' : 'آج ہی اپنا ڈیجیٹل کھاتا شروع کریں'}
+                </div>
+                <h2 className="text-[clamp(24px,3.2vw,36px)] font-extrabold text-[#f4efe2] my-2">
+                  {language === 'en'
+                    ? 'Ready to balance your business accounts?'
+                    : 'کیا آپ اپنے کاروباری حساب کتاب کو متوازن بنانے کے لیے تیار ہیں؟'}
+                </h2>
+                <p className="text-[#c6e4d6] text-[15px] leading-relaxed">
+                  {language === 'en'
+                    ? 'Join shopkeepers, wholesalers, and business owners managing every rupee with zero paperwork.'
+                    : 'ہزاروں دکانداروں اور تاجروں کی طرح اپنے کاروبار کے ہر روپے کا حساب مکمل اعتماد سے رکھیں۔'}
+                </p>
+              </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 text-left">
-            {workflowSteps.map((step, index) => {
-              const StepIcon = step.icon;
-              return (
-                <motion.div
-                  key={step.number}
-                  initial={{ opacity: 0, y: 20 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true, margin: '-30px' }}
-                  transition={{ duration: 0.6, delay: index * 0.12, ease: smoothEase }}
-                  whileHover={{ y: -4 }}
-                  className="interactive-card group bg-white dark:bg-zinc-950 rounded-2xl border border-slate-200/90 dark:border-zinc-800 p-6 flex flex-col justify-between hover:border-[#059669]/60 dark:hover:border-[#D4AF37]/50 shadow-2xs cursor-pointer"
+              <div className="flex flex-wrap items-center gap-3 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => onOpenAuth('signup')}
+                  className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-[10px] bg-[#d9b449] text-[#2b2200] font-semibold text-[15px] hover:-translate-y-0.5 hover:shadow-[0_10px_24px_-8px_#d9b449] transition-all cursor-pointer whitespace-nowrap"
                 >
-                  <div className="space-y-4">
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="h-11 w-11 rounded-xl bg-emerald-50 dark:bg-zinc-800 group-hover:bg-[#064E3B] dark:group-hover:bg-[#D4AF37]/20 text-[#064E3B] dark:text-emerald-400 group-hover:text-[#D4AF37] flex items-center justify-center transition-colors">
-                        <StepIcon className="h-5 w-5" />
-                      </div>
-                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-50 dark:bg-emerald-950/60 text-[#064E3B] dark:text-emerald-300 border border-emerald-200/60 dark:border-emerald-800/60">
-                        <span>Step {step.number}</span>
-                        <span>·</span>
-                        <span>{step.badge}</span>
-                      </span>
+                  <span>{language === 'en' ? 'Get Started' : 'مفت اکاؤنٹ بنائیں'}</span>
+                  <ArrowRight className="h-4 w-4 rtl:rotate-180" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onOpenAuth('login')}
+                  className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-[10px] border border-[#3b8a72] hover:border-[#e8c95a] text-[#f4efe2] font-semibold text-[15px] transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  <span>{language === 'en' ? 'Login' : 'لاگ ان کریں'}</span>
+                </button>
+              </div>
+            </motion.div>
+          </div>
+        </section>
+
+        {/* 5. WORKSPACE INITIALIZATION & HOW IT WORKS (Stacked 90px 1fr 1fr Rows) */}
+        <section id="how-it-works" className="py-20 border-t border-[var(--line)] overflow-x-clip px-4 sm:px-6">
+          <div className="max-w-[1120px] mx-auto">
+            <motion.div
+              initial={prefersReduced ? false : { opacity: 0, y: 36 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.2 }}
+              transition={{ duration: 0.7, ease: smoothEase }}
+              className="max-w-[700px] mb-11 text-start"
+            >
+              <h2 className="text-[clamp(28px,4vw,46px)] font-extrabold text-[var(--ink)] leading-[1.15]">
+                {language === 'en'
+                  ? 'Three simple steps from paper registers to structured digital accounts'
+                  : 'کاغذی رجسٹر سے جدید ڈیجیٹل کھاتے تک صرف تین آسان مراحل'}
+              </h2>
+              <p className="text-[var(--mute)] mt-3.5 text-base">
+                {language === 'en'
+                  ? 'Set up your Workspace Initialization, add customer folders, and start tracking balances in minutes.'
+                  : 'منٹوں میں اپنا کاروباری پروفائل تیار کریں، گاہک فولڈرز بنائیں اور بقایا جات ٹریک کریں۔'}
+              </p>
+              <div className="text-[13px] font-semibold text-[var(--gold)] mt-3.5">
+                {language === 'en' ? 'Workspace Initialization & Setup' : 'کاروباری پروفائل اور طریقہ کار'}
+              </div>
+            </motion.div>
+
+            <div className="space-y-4 text-start" style={{ perspective: '1100px' }}>
+              {workflowSteps.map((step, index) => {
+                const fromRight = index % 2 === 1;
+                return (
+                  <motion.div
+                    key={step.number}
+                    initial={
+                      prefersReduced
+                        ? false
+                        : { opacity: 0, x: fromRight ? 54 : -54, rotateY: fromRight ? -16 : 16 }
+                    }
+                    whileInView={{ opacity: 1, x: 0, rotateY: 0 }}
+                    viewport={{ once: true, amount: 0.15 }}
+                    transition={{ duration: 0.8, delay: index * 0.08, ease: smoothEase }}
+                    className="grid grid-cols-1 lg:grid-cols-[90px_1fr_1fr] gap-5 lg:gap-7 p-6 sm:p-8 bg-[var(--card)] border border-[var(--line)] rounded-[20px] items-start"
+                  >
+                    <div className="font-[var(--head)] font-extrabold text-[48px] sm:text-[56px] text-[var(--gold)] leading-none tabular-nums">
+                      {step.number}
                     </div>
 
-                    <h3 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white tracking-tight">
-                      {step.title}
-                    </h3>
+                    <div>
+                      <span className="text-[13px] font-semibold text-[var(--gold)] block mb-1">
+                        {step.badge}
+                      </span>
+                      <h3 className="text-[24px] sm:text-[26px] font-bold text-[var(--ink)] my-1.5 leading-snug">
+                        {step.title}
+                      </h3>
+                      <p className="text-[var(--mute)] text-[15px] mb-3.5 leading-relaxed">
+                        {step.description}
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => onOpenAuth('signup')}
+                        className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--gold)] hover:underline cursor-pointer"
+                      >
+                        <span>{language === 'en' ? 'Get Started' : 'شروع کریں'}</span>
+                        <ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" />
+                      </button>
+                    </div>
 
-                    <p className="text-sm text-slate-600 dark:text-zinc-300 leading-relaxed">
-                      {step.description}
-                    </p>
-
-                    <div className="pt-2 space-y-2">
+                    <div>
                       {step.specs.map((spec, sIdx) => (
                         <div
                           key={sIdx}
-                          className="px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-zinc-900 border border-slate-200/70 dark:border-zinc-800 flex items-center justify-between gap-3 text-xs"
+                          className={`flex justify-between gap-3.5 py-2.5 text-[14px] ${
+                            sIdx === 0 ? 'border-t-0 pt-0' : 'border-t border-dashed border-[var(--line)]'
+                          }`}
                         >
-                          <span className="font-semibold text-slate-500 dark:text-zinc-400">
-                            {spec.label}
-                          </span>
-                          <span className="font-bold text-slate-900 dark:text-white text-right">
-                            {spec.value}
-                          </span>
+                          <span className="text-[var(--mute)]">{spec.label}</span>
+                          <b className="text-end font-semibold text-[var(--ink)]">{spec.value}</b>
                         </div>
                       ))}
-                    </div>
-                  </div>
-
-                  <div className="pt-5 mt-5 border-t border-slate-100 dark:border-zinc-800/80 flex items-center justify-between">
-                    <span className="text-xs font-bold text-[#064E3B] dark:text-emerald-400">
-                      {step.detail}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => onOpenAuth('signup')}
-                      className="inline-flex items-center gap-1 text-xs font-extrabold text-[#059669] dark:text-[#D4AF37] hover:underline cursor-pointer"
-                    >
-                      <span>{language === 'en' ? 'Get Started' : 'شروع کریں'}</span>
-                      <ArrowRight className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
-                </motion.div>
-              );
-            })}
-          </div>
-        </div>
-      </section>
-
-      {/* 7. BENEFITS SECTION */}
-      <section id="benefits" className="py-20 lg:py-24 px-4 sm:px-8 max-w-7xl mx-auto">
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: '-50px' }}
-          transition={{ duration: 0.6, ease: smoothEase }}
-          className="max-w-2xl text-left mb-10 space-y-3"
-        >
-          <div className="text-xs font-extrabold uppercase tracking-wider text-[#059669] dark:text-[#D4AF37]">
-            {language === 'en' ? 'Designed for Modern Businesses' : 'پاکستانی کاروباروں کی ضرورت کے مطابق'}
-          </div>
-          <h2 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight text-balance">
-            {language === 'en'
-              ? 'Built for shopkeepers, wholesalers, small businesses, and independent owners'
-              : 'دکانداروں، چھوٹے کاروباروں، ہول سیلرز اور تاجروں کے لیے یکساں مفید'}
-          </h2>
-          <p className="text-sm sm:text-base font-medium text-slate-700 dark:text-zinc-300 leading-relaxed">
-            {language === 'en'
-              ? 'Reduce manual bookkeeping overhead, eliminate calculation mistakes, and keep every account statement ready at a moment’s notice.'
-              : 'دفتری کاغذی کارروائی کم کریں، حساب کی غلطیوں کا خاتمہ کریں اور ہر گاہک کا کھاتا ہمیشہ تیار رکھیں۔'}
-          </p>
-        </motion.div>
-
-        {/* Interactive Audience Selector Tabs */}
-        <div className="flex flex-wrap items-center gap-2 mb-8">
-          {(
-            [
-              { id: 'shopkeepers', label: language === 'en' ? 'Shopkeepers & Retail' : 'دکاندار اور ریٹیل' },
-              { id: 'smallbiz', label: language === 'en' ? 'Small Businesses & Wholesalers' : 'چھوٹے کاروبار اور ہول سیلرز' },
-              { id: 'freelancers', label: language === 'en' ? 'Freelancers & Services' : 'فری لانسرز' },
-              { id: 'entrepreneurs', label: language === 'en' ? 'Independent Owners' : 'کاروباری مالکان' }
-            ] as const
-          ).map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setActiveAudience(tab.id)}
-              className={`px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer border whitespace-nowrap ${
-                activeAudience === tab.id
-                  ? 'bg-[#064E3B] text-white border-[#064E3B] dark:bg-[#D4AF37] dark:text-[#042F24] dark:border-[#D4AF37] shadow-2xs'
-                  : 'bg-white dark:bg-zinc-900 text-slate-700 dark:text-zinc-300 border-slate-200 dark:border-zinc-800 hover:border-[#059669]/50'
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
-        </div>
-
-        {/* Selected Audience Benefit Detail + Operational Comparison */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch text-left">
-          <div className="lg:col-span-7 bg-white dark:bg-zinc-900 rounded-2xl border border-slate-200/90 dark:border-zinc-800 p-6 sm:p-8 flex flex-col justify-between shadow-2xs">
-            <div className="space-y-5">
-              <div className="inline-flex items-center gap-2.5 text-xs font-extrabold uppercase tracking-wider text-[#059669] dark:text-[#D4AF37]">
-                <AudienceIcon className="h-4 w-4" />
-                <span>{currentAudience.label}</span>
-              </div>
-
-              <h3 className="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight">
-                {currentAudience.headline}
-              </h3>
-
-              <p className="text-sm text-slate-600 dark:text-zinc-300 leading-relaxed">
-                {currentAudience.description}
-              </p>
-
-              <div className="space-y-3 pt-2">
-                {currentAudience.points.map((pt, i) => (
-                  <div key={i} className="flex items-start gap-3">
-                    <div className="h-5 w-5 rounded-full bg-emerald-100 dark:bg-emerald-950/70 text-[#064E3B] dark:text-emerald-400 flex items-center justify-center shrink-0 mt-0.5">
-                      <Check className="h-3 w-3 stroke-[2.5]" />
-                    </div>
-                    <span className="text-sm text-slate-800 dark:text-zinc-200 font-semibold">
-                      {pt}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            <div className="pt-6 mt-6 border-t border-slate-100 dark:border-zinc-800 flex items-center justify-between">
-              <span className="text-xs font-semibold text-slate-500 dark:text-zinc-400">
-                {language === 'en' ? 'Ready for desktop & mobile browsers' : 'موبائل اور کمپیوٹر دونوں پر دستیاب'}
-              </span>
-              <button
-                type="button"
-                onClick={() => onOpenAuth('signup')}
-                className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#059669] dark:text-[#D4AF37] hover:underline cursor-pointer"
-              >
-                <span>{language === 'en' ? `Start with ${BRAND.name}` : 'اپنا اکاؤنٹ بنائیں'}</span>
-                <ArrowRight className="h-3.5 w-3.5" />
-              </button>
-            </div>
-          </div>
-
-          {/* Right Column: Manual Bookkeeping vs. MeezanFlow Comparison */}
-          <div className="lg:col-span-5 bg-white dark:bg-zinc-900 rounded-2xl border border-slate-200/90 dark:border-zinc-800 p-6 sm:p-8 flex flex-col justify-between shadow-2xs">
-            <div className="space-y-4">
-              <h3 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white">
-                {language === 'en'
-                  ? 'Why businesses switch from paper registers'
-                  : `کاغذی رجسٹر کے مقابلے میں ${BRAND.name} کے فوائد`}
-              </h3>
-
-              <div className="divide-y divide-slate-200/70 dark:divide-zinc-800 text-xs sm:text-sm">
-                {[
-                  {
-                    aspect: language === 'en' ? 'Balance Calculation' : 'بیلنس کا حساب',
-                    manual: language === 'en' ? 'Manual calculator totaling' : 'کیلکولیٹر سے دستی جمع تفریق',
-                    digital: language === 'en' ? 'Instant automated ledger math' : 'خودکار اور غلطی سے پاک حساب'
-                  },
-                  {
-                    aspect: language === 'en' ? 'Customer Statements' : 'بقایا کی یاد دہانی',
-                    manual: language === 'en' ? 'Individual phone calls' : 'ایک ایک گاہک کو فون کال',
-                    digital: language === 'en' ? '1-click WhatsApp & SMS statements' : 'ایک کلک میں واٹس ایپ اور ایس ایم ایس'
-                  },
-                  {
-                    aspect: language === 'en' ? 'Record Safety' : 'ریکارڈ کا تحفظ',
-                    manual: language === 'en' ? 'Risk of lost or damaged pages' : 'رجسٹر گم یا خراب ہونے کا خطرہ',
-                    digital: language === 'en' ? 'Cloud sync & JSON rollback backups' : 'کلاؤڈ اور خودکار بیک اپ تحفظ'
-                  },
-                  {
-                    aspect: language === 'en' ? 'Account Search' : 'کھاتا تلاش کرنا',
-                    manual: language === 'en' ? 'Flipping through index pages' : 'صفحات پلٹ کر نام ڈھونڈنا',
-                    digital: language === 'en' ? 'Instant search by name or phone' : 'نام یا نمبر سے فوری تلاش'
-                  }
-                ].map((cmp, idx) => (
-                  <div key={idx} className="py-3.5 space-y-1.5">
-                    <div className="font-extrabold text-slate-900 dark:text-white">{cmp.aspect}</div>
-                    <div className="grid grid-cols-2 gap-3">
-                      <div className="text-slate-500 dark:text-zinc-400">
-                        <span className="block text-[10px] uppercase font-bold text-slate-400">
-                          {language === 'en' ? 'Paper Register' : 'کاغذی رجسٹر'}
-                        </span>
-                        {cmp.manual}
-                      </div>
-                      <div className="text-[#064E3B] dark:text-emerald-400 font-bold">
-                        <span className="block text-[10px] uppercase font-extrabold text-[#059669] dark:text-[#D4AF37]">
-                          {BRAND.name}
-                        </span>
-                        {cmp.digital}
+                      <div className="border-t border-dashed border-[var(--line)] pt-2.5 mt-1 text-[13px] font-semibold text-[var(--gold)]">
+                        {step.detail}
                       </div>
                     </div>
-                  </div>
-                ))}
-              </div>
+                  </motion.div>
+                );
+              })}
             </div>
           </div>
-        </div>
-      </section>
+        </section>
 
-      {/* 8. FAQ SECTION */}
-      <section
-        id="faq"
-        className="py-20 lg:py-24 px-4 sm:px-8 bg-[#FAF9F6] dark:bg-zinc-900 border-t border-slate-200/80 dark:border-zinc-800"
-      >
-        <div className="max-w-4xl mx-auto">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, margin: '-50px' }}
-            transition={{ duration: 0.6, ease: smoothEase }}
-            className="text-left mb-10 space-y-3"
-          >
-            <div className="text-xs font-extrabold uppercase tracking-wider text-[#059669] dark:text-[#D4AF37]">
-              {language === 'en' ? 'Frequently Asked Questions' : 'عام پوچھے جانے والے سوالات'}
-            </div>
-            <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">
-              {language === 'en'
-                ? `Answers to common questions about ${BRAND.name}`
-                : `${BRAND.name} کے بارے میں اہم سوالات کے جوابات`}
-            </h2>
-          </motion.div>
-
-          <div className="divide-y divide-slate-200 dark:divide-zinc-800 border-y border-slate-200 dark:border-zinc-800 text-left">
-            {faqItems.map((item, idx) => {
-              const isOpen = faqOpenIndex === idx;
-              return (
-                <div key={idx} className="py-4">
-                  <button
-                    type="button"
-                    onClick={() => setFaqOpenIndex(isOpen ? null : idx)}
-                    className="w-full flex items-center justify-between gap-4 py-2 text-left cursor-pointer focus:outline-none group"
-                  >
-                    <span className="text-sm sm:text-base font-bold text-slate-900 dark:text-white group-hover:text-[#059669] dark:group-hover:text-[#D4AF37] transition-colors">
-                      {item.q}
-                    </span>
-                    <ChevronDown
-                      className={`h-4 w-4 text-slate-400 shrink-0 transition-transform duration-200 ${
-                        isOpen ? 'rotate-180 text-[#059669] dark:text-[#D4AF37]' : ''
-                      }`}
-                    />
-                  </button>
-                  {isOpen && (
-                    <p className="pt-2 pb-3 text-sm text-slate-700 dark:text-zinc-300 leading-relaxed max-w-3xl">
-                      {item.a}
-                    </p>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      </section>
-
-      {/* 9. SUPPORT, HELPLINES & CONTACT SECTION (Smooth Scroll Entrance & Micro-Interactions) */}
-      <section
-        id="support"
-        className="py-20 lg:py-24 px-4 sm:px-8 bg-white dark:bg-zinc-950 border-t border-slate-200/80 dark:border-zinc-800"
-      >
-        <div className="max-w-7xl mx-auto space-y-16">
-          {/* Section Main Header with Smooth Fade-up */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, margin: '-50px' }}
-            transition={{ duration: 0.6, ease: smoothEase }}
-            className="max-w-2xl text-left space-y-3"
-          >
-            <div className="text-xs font-extrabold uppercase tracking-wider text-[#059669] dark:text-[#D4AF37]">
-              {language === 'en' ? 'Support & Help Desk' : 'ہیلپ ڈیسک و رابطہ'}
-            </div>
-            <h2 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight text-balance">
-              {language === 'en'
-                ? 'We are here to support your business every step of the way'
-                : 'ہم آپ کے کاروباری سفر کے ہر قدم پر آپ کی رہنمائی کے لیے حاضر ہیں'}
-            </h2>
-            <p className="text-sm sm:text-base font-medium text-slate-700 dark:text-zinc-300 leading-relaxed">
-              {language === 'en'
-                ? 'Reach our dedicated merchant assistance team via direct hotlines, WhatsApp, verified office addresses, or send us a message below.'
-                : 'کسی بھی رہنمائی کے لیے ہمارے ہیلپ لائن نمبرز، واٹس ایپ، تصدیق شدہ دفتری پتہ پر رابطہ کریں یا نیچے پیغام ارسال کریں۔'}
-            </p>
-          </motion.div>
-
-          {/* 1. HELPLINES SECTION */}
-          <div className="space-y-6 text-left">
+        {/* 6. BENEFITS & PAPER-VS-MEEZANFLOW COMPARISON */}
+        <section id="benefits" className="py-20 border-t border-[var(--line)] overflow-x-clip px-4 sm:px-6">
+          <div className="max-w-[1120px] mx-auto">
             <motion.div
-              initial={{ opacity: 0, y: 20 }}
+              initial={prefersReduced ? false : { opacity: 0, y: 36 }}
               whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, margin: '-40px' }}
-              transition={{ duration: 0.6, ease: smoothEase }}
-              className="flex items-center gap-2.5"
+              viewport={{ once: true, amount: 0.2 }}
+              transition={{ duration: 0.7, ease: smoothEase }}
+              className="max-w-[700px] mb-10 text-start"
             >
-              <div className="h-2 w-2 rounded-full bg-[#059669]" />
-              <h3 className="text-xs sm:text-sm font-extrabold uppercase tracking-widest text-[#064E3B] dark:text-[#D4AF37]">
-                HELPLINES
-              </h3>
+              <h2 className="text-[clamp(28px,4vw,46px)] font-extrabold text-[var(--ink)] leading-[1.15]">
+                {language === 'en'
+                  ? 'Built for shopkeepers, wholesalers, small businesses, and independent owners'
+                  : 'دکانداروں، چھوٹے کاروباروں، ہول سیلرز اور تاجروں کے لیے یکساں مفید'}
+              </h2>
+              <p className="text-[var(--mute)] mt-3.5 text-base">
+                {language === 'en'
+                  ? 'Reduce manual bookkeeping overhead, eliminate calculation mistakes, and keep every account statement ready at a moment’s notice.'
+                  : 'دفتری کاغذی کارروائی کم کریں، حساب کی غلطیوں کا خاتمہ کریں اور ہر گاہک کا کھاتا ہمیشہ تیار رکھیں۔'}
+              </p>
+              <div className="text-[13px] font-semibold text-[var(--gold)] mt-3.5">
+                {language === 'en' ? 'Designed for Modern Businesses' : 'پاکستانی کاروباروں کی ضرورت کے مطابق'}
+              </div>
             </motion.div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {/* Pill Selector Tabs */}
+            <div className="flex flex-wrap gap-2 mb-6" role="tablist">
+              {(
+                [
+                  { id: 'shopkeepers', label: language === 'en' ? 'Shopkeepers & Retail' : 'دکاندار اور ریٹیل' },
+                  { id: 'smallbiz', label: language === 'en' ? 'Small Businesses & Wholesalers' : 'چھوٹے کاروبار اور ہول سیلرز' },
+                  { id: 'freelancers', label: language === 'en' ? 'Freelancers & Services' : 'فری لانسرز' },
+                  { id: 'entrepreneurs', label: language === 'en' ? 'Independent Owners' : 'کاروباری مالکان' }
+                ] as const
+              ).map((tab) => {
+                const isActive = activeAudience === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={isActive}
+                    onClick={() => setActiveAudience(tab.id)}
+                    className={`px-4 py-2 rounded-full text-[14px] font-medium border transition-colors cursor-pointer whitespace-nowrap ${
+                      isActive
+                        ? 'bg-[var(--gold)] text-[var(--gi)] border-[var(--gold)] font-semibold'
+                        : 'bg-transparent text-[var(--ink)] border-[var(--line)] hover:border-[var(--gold)]'
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-[1.1fr_0.9fr] gap-5 text-start" style={{ perspective: '1100px' }}>
+              {/* Left Benefit Card */}
+              <div className="bg-[var(--card)] border border-[var(--line)] rounded-[20px] p-6 sm:p-8 flex flex-col justify-between">
+                <AnimatePresence mode="wait">
+                  <motion.div
+                    key={activeAudience}
+                    initial={prefersReduced ? false : { opacity: 0, y: 20, rotateX: 8 }}
+                    animate={{ opacity: 1, y: 0, rotateX: 0 }}
+                    exit={prefersReduced ? undefined : { opacity: 0, y: -12 }}
+                    transition={{ duration: 0.4, ease: smoothEase }}
+                  >
+                    <div className="inline-flex items-center gap-2 text-[13px] font-semibold text-[var(--gold)] mb-3">
+                      <AudienceIcon className="h-4 w-4" />
+                      <span>{currentAudience.label}</span>
+                    </div>
+
+                    <h3 className="text-[22px] sm:text-[24px] font-bold text-[var(--ink)] mb-3 leading-snug">
+                      {currentAudience.headline}
+                    </h3>
+
+                    <p className="text-[var(--mute)] text-[14.5px] leading-relaxed">
+                      {currentAudience.description}
+                    </p>
+
+                    <ul className="mt-5 p-0 list-none">
+                      {currentAudience.points.map((pt, i) => (
+                        <li
+                          key={i}
+                          className="relative ps-5 py-3 border-t border-dashed border-[var(--line)] text-[14.5px] text-[var(--ink)]"
+                        >
+                          <span
+                            aria-hidden="true"
+                            className="absolute start-0 top-5 w-2 h-2 rounded-[2px] bg-[var(--gold)]"
+                          />
+                          {pt}
+                        </li>
+                      ))}
+                    </ul>
+                  </motion.div>
+                </AnimatePresence>
+
+                <div className="pt-5 mt-5 border-t border-[var(--line)] flex flex-wrap items-center justify-between gap-3">
+                  <span className="text-[13px] text-[var(--mute)]">
+                    {language === 'en' ? 'Ready for desktop & mobile browsers' : 'موبائل اور کمپیوٹر دونوں پر دستیاب'}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => onOpenAuth('signup')}
+                    className="inline-flex items-center gap-1.5 text-[14px] font-semibold text-[var(--gold)] hover:underline cursor-pointer"
+                  >
+                    <span>{language === 'en' ? `Start with ${BRAND.name}` : 'اپنا اکاؤنٹ بنائیں'}</span>
+                    <ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" />
+                  </button>
+                </div>
+              </div>
+
+              {/* Right Column: Paper Register vs MeezanFlow Comparison */}
+              <div className="bg-[var(--card)] border border-[var(--line)] rounded-[20px] p-6 sm:p-8 flex flex-col justify-between">
+                <div>
+                  <h3 className="text-[22px] sm:text-[24px] font-bold text-[var(--ink)] mb-4 leading-snug">
+                    {language === 'en'
+                      ? 'Why businesses switch from paper registers'
+                      : `کاغذی رجسٹر کے مقابلے میں ${BRAND.name} کے فوائد`}
+                  </h3>
+
+                  <div>
+                    {[
+                      {
+                        aspect: language === 'en' ? 'Balance Calculation' : 'بیلنس کا حساب',
+                        manual: language === 'en' ? 'Manual calculator totaling' : 'کیلکولیٹر سے دستی جمع تفریق',
+                        digital: language === 'en' ? 'Instant automated ledger math' : 'خودکار اور غلطی سے پاک حساب'
+                      },
+                      {
+                        aspect: language === 'en' ? 'Customer Statements' : 'بقایا کی یاد دہانی',
+                        manual: language === 'en' ? 'Individual phone calls' : 'ایک ایک گاہک کو فون کال',
+                        digital: language === 'en' ? '1-click WhatsApp & SMS statements' : 'ایک کلک میں واٹس ایپ اور ایس ایم ایس'
+                      },
+                      {
+                        aspect: language === 'en' ? 'Record Safety' : 'ریکارڈ کا تحفظ',
+                        manual: language === 'en' ? 'Risk of lost or damaged pages' : 'رجسٹر گم یا خراب ہونے کا خطرہ',
+                        digital: language === 'en' ? 'Cloud sync & JSON rollback backups' : 'کلاؤڈ اور خودکار بیک اپ تحفظ'
+                      },
+                      {
+                        aspect: language === 'en' ? 'Account Search' : 'کھاتا تلاش کرنا',
+                        manual: language === 'en' ? 'Flipping through index pages' : 'صفحات پلٹ کر نام ڈھونڈنا',
+                        digital: language === 'en' ? 'Instant search by name or phone' : 'نام یا نمبر سے فوری تلاش'
+                      }
+                    ].map((cmp, idx) => (
+                      <div
+                        key={idx}
+                        className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 py-3 border-t border-dashed border-[var(--line)] text-[13.5px]"
+                      >
+                        <div className="sm:col-span-2 font-semibold text-[14px] text-[var(--ink)]">
+                          {cmp.aspect}
+                        </div>
+                        <div className="text-[var(--mute)] line-through">
+                          <small className="block text-[11.5px] no-underline text-[var(--mute)] mb-0.5">
+                            {language === 'en' ? 'Paper Register' : 'کاغذی رجسٹر'}
+                          </small>
+                          {cmp.manual}
+                        </div>
+                        <div className="text-[var(--good)] font-semibold">
+                          <small className="block text-[11.5px] font-normal text-[var(--mute)] mb-0.5">
+                            {BRAND.name}
+                          </small>
+                          {cmp.digital}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* 7. FAQ ACCORDION */}
+        <section id="faq" className="py-20 border-t border-[var(--line)] px-4 sm:px-6">
+          <div className="max-w-[1120px] mx-auto">
+            <motion.div
+              initial={prefersReduced ? false : { opacity: 0, y: 36 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.2 }}
+              transition={{ duration: 0.7, ease: smoothEase }}
+              className="max-w-[700px] mb-10 text-start"
+            >
+              <div className="text-[13px] font-semibold text-[var(--gold)] mb-2">
+                {language === 'en' ? 'Frequently Asked Questions' : 'عام پوچھے جانے والے سوالات'}
+              </div>
+              <h2 className="text-[clamp(28px,4vw,44px)] font-extrabold text-[var(--ink)] leading-[1.15]">
+                {language === 'en'
+                  ? `Answers to common questions about ${BRAND.name}`
+                  : `${BRAND.name} کے بارے میں اہم سوالات کے جوابات`}
+              </h2>
+            </motion.div>
+
+            <div className="border-t border-[var(--line)] text-start">
+              {faqItems.map((item, idx) => {
+                const isOpen = faqOpenIndex === idx;
+                return (
+                  <div key={idx} className="border-b border-[var(--line)]">
+                    <button
+                      type="button"
+                      onClick={() => setFaqOpenIndex(isOpen ? null : idx)}
+                      aria-expanded={isOpen}
+                      className="w-full flex items-center justify-between gap-4 py-5 text-start font-semibold text-[16.5px] sm:text-[17px] text-[var(--ink)] hover:text-[var(--gold)] transition-colors cursor-pointer"
+                    >
+                      <span>{item.q}</span>
+                      <ChevronDown
+                        className={`h-5 w-5 text-[var(--gold)] shrink-0 transition-transform duration-300 ${
+                          isOpen ? 'rotate-180' : ''
+                        }`}
+                      />
+                    </button>
+                    <div
+                      className="grid transition-[grid-template-rows] duration-400 ease-[cubic-bezier(0.2,0.8,0.2,1)]"
+                      style={{ gridTemplateRows: isOpen ? '1fr' : '0fr' }}
+                    >
+                      <div className="overflow-hidden">
+                        <p className="pb-5 text-[15px] text-[var(--mute)] max-w-[70ch] leading-relaxed">
+                          {item.a}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+
+        {/* 8. SUPPORT, HELPLINES & REAL INQUIRY FORM */}
+        <section id="support" className="py-20 border-t border-[var(--line)] overflow-x-clip px-4 sm:px-6">
+          <div className="max-w-[1120px] mx-auto text-start">
+            <motion.div
+              initial={prefersReduced ? false : { opacity: 0, y: 36 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.2 }}
+              transition={{ duration: 0.7, ease: smoothEase }}
+              className="max-w-[700px] mb-10"
+            >
+              <h2 className="text-[clamp(28px,4vw,44px)] font-extrabold text-[var(--ink)] leading-[1.15]">
+                {language === 'en'
+                  ? 'We are here to support your business every step of the way'
+                  : 'ہم آپ کے کاروباری سفر کے ہر قدم پر آپ کی رہنمائی کے لیے حاضر ہیں'}
+              </h2>
+              <p className="text-[var(--mute)] mt-3.5 text-base">
+                {language === 'en'
+                  ? 'Reach our dedicated merchant assistance team via direct hotlines, WhatsApp, verified office addresses, or send us a message below.'
+                  : 'کسی بھی رہنمائی کے لیے ہمارے ہیلپ لائن نمبرز، واٹس ایپ، تصدیق شدہ دفتری پتہ پر رابطہ کریں یا نیچے پیغام ارسال کریں۔'}
+              </p>
+              <div className="text-[13px] font-semibold text-[var(--gold)] mt-3.5">
+                {language === 'en' ? 'Support & Help Desk' : 'ہیلپ ڈیسک و رابطہ'}
+              </div>
+            </motion.div>
+
+            {/* HELPLINES */}
+            <h3 className="text-[13px] tracking-[0.08em] text-[var(--mute)] font-semibold mb-3.5 uppercase">
+              HELPLINES
+            </h3>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5 mb-8">
               {[
                 {
-                  title: language === 'en' ? 'Toll-Free Merchant Helpline' : 'ٹول فری مرچنٹ ہیلپ لائن',
-                  number: '0800-MEEZAN (0800-633926)',
+                  title: language === 'en' ? 'Primary Merchant Helpline' : 'پرائمری مرچنٹ ہیلپ لائن',
+                  number: '0322-1758735',
+                  telHref: 'tel:+923221758735',
                   timing: language === 'en' ? 'Mon – Sat: 9:00 AM – 9:00 PM' : 'پیر تا ہفتہ: صبح 9 تا رات 9 بجے',
-                  badge: language === 'en' ? 'Toll-Free' : 'مفت کال',
+                  badge: language === 'en' ? 'Primary Line' : 'مین لائن',
                   icon: Phone
                 },
                 {
                   title: language === 'en' ? 'Direct Mobile Helpline' : 'ڈائریکٹ موبائل ہیلپ لائن',
-                  number: '+92 300 848 3333',
-                  timing: language === 'en' ? '24/7 Priority Support' : '24/7 فوری رابطہ سروس',
+                  number: '0303-0028281',
+                  telHref: 'tel:+923030028281',
+                  timing: language === 'en' ? 'Priority Mobile Support' : 'فوری موبائل رابطہ سروس',
                   badge: language === 'en' ? 'Direct Line' : 'موبائل لائن',
                   icon: Phone
                 },
                 {
-                  title: language === 'en' ? 'Urdu & Regional Language Desk' : 'اردو و علاقائی زبانوں کی ہیلپ لائن',
-                  number: '+92 42 3578 9900',
-                  timing: language === 'en' ? 'Mon – Fri: 9:00 AM – 6:00 PM' : 'پیر تا جمعہ: صبح 9 تا شام 6 بجے',
-                  badge: language === 'en' ? 'Regional Support' : 'علاقائی رہنمائی',
+                  title: language === 'en' ? 'Urdu & Onboarding Support' : 'اردو و آن بورڈنگ ہیلپ لائن',
+                  number: '0322-1758735',
+                  telHref: 'tel:+923221758735',
+                  timing: language === 'en' ? 'Mon – Sat: 9:00 AM – 9:00 PM' : 'پیر تا ہفتہ: صبح 9 تا رات 9 بجے',
+                  badge: language === 'en' ? 'Urdu & English' : 'اردو و انگریزی',
                   icon: Globe
                 }
               ].map((item, idx) => {
                 const Icon = item.icon;
                 return (
-                  <motion.div
+                  <a
                     key={idx}
-                    initial={{ opacity: 0, y: 20 }}
-                    whileInView={{ opacity: 1, y: 0 }}
-                    viewport={{ once: true, margin: '-30px' }}
-                    transition={{
-                      duration: 0.6,
-                      delay: idx * 0.12,
-                      ease: smoothEase
-                    }}
-                    whileHover={{ y: -4 }}
-                    className="interactive-card bg-white dark:bg-zinc-900 rounded-2xl border border-slate-200/90 dark:border-zinc-800 p-6 flex flex-col justify-between shadow-2xs cursor-pointer group"
+                    href={item.telHref}
+                    className="bg-[var(--card)] border border-[var(--line)] hover:border-[var(--gold)] rounded-[16px] p-5 flex flex-col justify-between transition-colors group"
                   >
-                    <div className="space-y-4">
-                      <div className="flex items-center justify-between">
-                        <div className="h-11 w-11 rounded-xl bg-emerald-50 dark:bg-zinc-800 text-[#064E3B] dark:text-emerald-400 group-hover:bg-[#064E3B] group-hover:text-[#D4AF37] dark:group-hover:bg-[#D4AF37]/20 flex items-center justify-center transition-colors">
-                          <Icon className="h-5 w-5" />
-                        </div>
-                        <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-100/70 dark:bg-emerald-950/70 text-[#064E3B] dark:text-emerald-300">
+                    <div>
+                      <div className="flex items-center justify-between gap-2 mb-2.5">
+                        <small className="text-[12.5px] font-semibold text-[var(--gold)]">
                           {item.badge}
-                        </span>
+                        </small>
+                        <Icon className="h-4 w-4 text-[var(--gold)]" />
                       </div>
-                      <div>
-                        <h4 className="text-sm font-bold text-slate-600 dark:text-zinc-400">
-                          {item.title}
-                        </h4>
-                        <p className="text-base sm:text-lg font-black text-slate-900 dark:text-white mt-1 font-mono tracking-tight">
-                          {item.number}
-                        </p>
-                      </div>
+                      <h4 className="text-[17px] font-bold text-[var(--ink)] mb-1">{item.title}</h4>
+                      <p className="text-[16px] font-mono font-bold text-[var(--ink)] tabular-nums">
+                        {item.number}
+                      </p>
                     </div>
-                    <div className="pt-4 mt-4 border-t border-slate-100 dark:border-zinc-800 text-xs font-semibold text-slate-500 dark:text-zinc-400">
+                    <p className="text-[13px] text-[var(--mute)] mt-3 pt-2.5 border-t border-dashed border-[var(--line)]">
                       {item.timing}
-                    </div>
-                  </motion.div>
+                    </p>
+                  </a>
                 );
               })}
             </div>
-          </div>
 
-          {/* 2. OTHER CHANNELS SECTION */}
-          <div className="space-y-6 text-left">
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, margin: '-40px' }}
-              transition={{ duration: 0.6, ease: smoothEase }}
-              className="flex items-center gap-2.5"
-            >
-              <div className="h-2 w-2 rounded-full bg-[#059669]" />
-              <h3 className="text-xs sm:text-sm font-extrabold uppercase tracking-widest text-[#064E3B] dark:text-[#D4AF37]">
-                OTHER CHANNELS
-              </h3>
-            </motion.div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {/* OTHER CHANNELS */}
+            <h3 className="text-[13px] tracking-[0.08em] text-[var(--mute)] font-semibold mt-8 mb-3.5 uppercase">
+              OTHER CHANNELS
+            </h3>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5 mb-8">
               {[
                 {
-                  title: language === 'en' ? 'Official WhatsApp Business' : 'آفیشل واٹس ایپ بزنس',
-                  detail: '+92 300 848 3333',
+                  title: language === 'en' ? 'Official WhatsApp Support' : 'آفیشل واٹس ایپ سپورٹ',
+                  detail: '0322-1758735',
                   actionText: language === 'en' ? 'Chat on WhatsApp' : 'واٹس ایپ پر میسج کریں',
-                  url: 'https://wa.me/923008483333',
+                  url: 'https://wa.me/923221758735',
+                  isExternal: true,
+                  isFaq: false,
                   icon: Users,
                   hint: language === 'en' ? 'Instant voice & text support' : 'فوری ٹیکسٹ و وائس سپورٹ'
                 },
                 {
-                  title: language === 'en' ? 'Email Support & Billing' : 'ای میل سپورٹ و بلنگ',
-                  detail: 'support@meezanflow.com',
+                  title: language === 'en' ? 'Email Support & Inquiries' : 'ای میل سپورٹ و رابطہ',
+                  detail: 'mnomi4884@gmail.com',
                   actionText: language === 'en' ? 'Send Email' : 'ای میل بھیجیں',
-                  url: 'mailto:support@meezanflow.com',
+                  url: 'mailto:mnomi4884@gmail.com',
+                  isExternal: false,
+                  isFaq: false,
                   icon: Mail,
-                  hint: language === 'en' ? 'Typical reply within 2 hours' : '2 گھنٹے کے اندر تسلی بخش جواب'
+                  hint: language === 'en' ? 'Direct email assistance' : 'براہ راست ای میل سپورٹ'
                 },
                 {
-                  title: language === 'en' ? 'Merchant Community & FAQ' : 'مرچنٹ فورم و رہنمائی',
-                  detail: 'community.meezanflow.com',
-                  actionText: language === 'en' ? 'Explore Guides' : 'رہنمائی گائیڈز دیکھیں',
+                  title: language === 'en' ? 'Merchant Guide & FAQ' : 'مرچنٹ گائیڈ و عام سوالات',
+                  detail: language === 'en' ? 'Frequently Asked Questions' : 'عام سوالات اور رہنمائی',
+                  actionText: language === 'en' ? 'Explore Guides' : 'رہنمائی دیکھیں',
                   url: '#faq',
+                  isExternal: false,
+                  isFaq: true,
                   icon: HelpCircle,
-                  hint: language === 'en' ? 'Interactive tutorials & docs' : 'رہنما ویڈیوز اور مضامین'
+                  hint: language === 'en' ? 'Platform answers & workflows' : 'طریقہ کار اور جوابات'
                 }
               ].map((channel, idx) => {
                 const Icon = channel.icon;
                 return (
-                  <motion.div
+                  <a
                     key={idx}
-                    initial={{ opacity: 0, y: 20 }}
-                    whileInView={{ opacity: 1, y: 0 }}
-                    viewport={{ once: true, margin: '-30px' }}
-                    transition={{
-                      duration: 0.6,
-                      delay: idx * 0.12,
-                      ease: smoothEase
+                    href={channel.url}
+                    target={channel.isExternal ? '_blank' : undefined}
+                    rel={channel.isExternal ? 'noopener noreferrer' : undefined}
+                    onClick={(e) => {
+                      if (channel.isFaq) {
+                        e.preventDefault();
+                        scrollToSection('faq');
+                      }
                     }}
-                    whileHover={{ y: -4 }}
-                    className="interactive-card bg-white dark:bg-zinc-900 rounded-2xl border border-slate-200/90 dark:border-zinc-800 p-6 flex flex-col justify-between shadow-2xs cursor-pointer group"
+                    className="bg-[var(--card)] border border-[var(--line)] hover:border-[var(--gold)] rounded-[16px] p-5 flex flex-col justify-between transition-colors group"
                   >
-                    <div className="space-y-4">
-                      <div className="h-11 w-11 rounded-xl bg-emerald-50 dark:bg-zinc-800 text-[#064E3B] dark:text-emerald-400 group-hover:bg-[#064E3B] group-hover:text-[#D4AF37] dark:group-hover:bg-[#D4AF37]/20 flex items-center justify-center transition-colors">
-                        <Icon className="h-5 w-5" />
+                    <div>
+                      <div className="flex items-center justify-between gap-2 mb-2.5">
+                        <small className="text-[12.5px] font-semibold text-[var(--gold)]">
+                          {channel.hint}
+                        </small>
+                        <Icon className="h-4 w-4 text-[var(--gold)]" />
                       </div>
-                      <div>
-                        <h4 className="text-sm font-bold text-slate-600 dark:text-zinc-400">
-                          {channel.title}
-                        </h4>
-                        <p className="text-base font-extrabold text-slate-900 dark:text-white mt-1 break-all">
-                          {channel.detail}
-                        </p>
-                      </div>
+                      <h4 className="text-[17px] font-bold text-[var(--ink)] mb-1">{channel.title}</h4>
+                      <p className="text-[14.5px] font-medium text-[var(--mute)] break-all">
+                        {channel.detail}
+                      </p>
                     </div>
-                    <div className="pt-4 mt-4 border-t border-slate-100 dark:border-zinc-800 flex items-center justify-between text-xs">
-                      <span className="font-semibold text-slate-500 dark:text-zinc-400">
-                        {channel.hint}
-                      </span>
-                      <span className="font-extrabold text-[#059669] dark:text-[#D4AF37] group-hover:translate-x-1 transition-transform inline-flex items-center gap-1">
-                        <span>{channel.actionText}</span>
-                        <ArrowRight className="h-3.5 w-3.5" />
-                      </span>
-                    </div>
-                  </motion.div>
+                    <span className="mt-3 pt-2.5 border-t border-dashed border-[var(--line)] inline-flex items-center gap-1 text-[14px] font-semibold text-[var(--gold)]">
+                      <span>{channel.actionText}</span>
+                      <ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" />
+                    </span>
+                  </a>
                 );
               })}
             </div>
-          </div>
 
-          {/* 3. REGULATORY ESCALATION SECTION */}
-          <div className="space-y-6 text-left">
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, margin: '-40px' }}
-              transition={{ duration: 0.6, ease: smoothEase }}
-              className="flex items-center gap-2.5"
-            >
-              <div className="h-2 w-2 rounded-full bg-[#059669]" />
-              <h3 className="text-xs sm:text-sm font-extrabold uppercase tracking-widest text-[#064E3B] dark:text-[#D4AF37]">
-                REGULATORY ESCALATION
-              </h3>
-            </motion.div>
-
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, margin: '-30px' }}
-              transition={{ duration: 0.6, ease: smoothEase }}
-              className="bg-slate-50 dark:bg-zinc-900/60 rounded-2xl border border-slate-200/90 dark:border-zinc-800 p-6 sm:p-8"
-            >
-              <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
-                <div className="md:col-span-8 space-y-3">
-                  <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#064E3B] dark:text-[#D4AF37]">
-                    <Shield className="h-4 w-4" />
-                    <span>Compliance & Grievance Redressal</span>
-                  </div>
-                  <h4 className="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white">
+            {/* REGULATORY ESCALATION */}
+            <div className="bg-[var(--card)] border border-[var(--line)] rounded-[16px] p-5 sm:p-6 mt-8">
+              <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-center">
+                <div className="md:col-span-8">
+                  <small className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-[var(--gold)] mb-1.5">
+                    <Shield className="h-3.5 w-3.5" />
+                    <span>REGULATORY ESCALATION</span>
+                  </small>
+                  <h4 className="text-[19px] font-bold text-[var(--ink)] mb-1.5">
                     {language === 'en'
-                      ? 'Enterprise Dispute Resolution & Escalation Cell'
-                      : 'شکایات ازالہ و قانونی ریگولیٹری رہنمائی'}
+                      ? 'Direct Priority Escalation & Issue Resolution'
+                      : 'فوری شکایت و تکنیکی معاونت'}
                   </h4>
-                  <p className="text-sm text-slate-600 dark:text-zinc-300 leading-relaxed">
+                  <p className="text-[14px] text-[var(--mute)] leading-relaxed">
                     {language === 'en'
-                      ? 'If your inquiry remains unresolved after 48 business hours via standard channels, your ticket is automatically forwarded to the MeezanFlow Escalation Committee under ticket reference ID.'
-                      : 'اگر آپ کی شکایت کا 48 گھنٹوں میں حل نہ ہو سکے تو معاملہ خودکار طور پر ہماری اعلیٰ ریگولیٹری کمیٹی کو منتقل کر دیا جاتا ہے۔'}
+                      ? 'If you experience an urgent account, sync, or billing issue, reach out directly by email or phone for priority resolution.'
+                      : 'اگر آپ کو اکاؤنٹ، سنک یا بلنگ سے متعلق کوئی فوری مسئلہ پیش آئے تو براہ راست ای میل یا فون نمبر پر رابطہ کریں۔'}
                   </p>
                 </div>
-                <div className="md:col-span-4 bg-white dark:bg-zinc-900 rounded-xl p-4 border border-slate-200 dark:border-zinc-800 space-y-2 text-xs">
-                  <div className="flex items-center justify-between">
-                    <span className="font-semibold text-slate-500 dark:text-zinc-400">Escalation Email:</span>
-                    <span className="font-bold text-[#059669] dark:text-[#D4AF37]">grievance@meezanflow.com</span>
+                <div className="md:col-span-4 bg-[var(--bg2)] rounded-[12px] p-4 border border-[var(--line)] space-y-2 text-[13px]">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[var(--mute)]">Support Email:</span>
+                    <a
+                      href="mailto:mnomi4884@gmail.com"
+                      className="font-semibold text-[var(--gold)] hover:underline truncate"
+                    >
+                      mnomi4884@gmail.com
+                    </a>
                   </div>
-                  <div className="flex items-center justify-between">
-                    <span className="font-semibold text-slate-500 dark:text-zinc-400">Response SLA:</span>
-                    <span className="font-bold text-slate-900 dark:text-white">Within 24 Hours</span>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[var(--mute)]">Direct Line:</span>
+                    <a
+                      href="tel:+923221758735"
+                      className="font-mono font-semibold text-[var(--ink)] hover:text-[var(--gold)] tabular-nums"
+                    >
+                      0322-1758735
+                    </a>
                   </div>
-                  <div className="flex items-center justify-between">
-                    <span className="font-semibold text-slate-500 dark:text-zinc-400">Escalation Officer:</span>
-                    <span className="font-bold text-slate-900 dark:text-white">M. Nouman (Chief Ops)</span>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[var(--mute)]">Alternate Line:</span>
+                    <a
+                      href="tel:+923030028281"
+                      className="font-mono font-semibold text-[var(--ink)] hover:text-[var(--gold)] tabular-nums"
+                    >
+                      0303-0028281
+                    </a>
                   </div>
                 </div>
               </div>
-            </motion.div>
-          </div>
+            </div>
 
-          {/* 4. OFFICE & LOCATION SECTION */}
-          <div className="space-y-6 text-left">
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, margin: '-40px' }}
-              transition={{ duration: 0.6, ease: smoothEase }}
-              className="flex items-center gap-2.5"
-            >
-              <div className="h-2 w-2 rounded-full bg-[#059669]" />
-              <h3 className="text-xs sm:text-sm font-extrabold uppercase tracking-widest text-[#064E3B] dark:text-[#D4AF37]">
-                OFFICE & LOCATION
-              </h3>
-            </motion.div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {/* LOCATION & OPERATIONS (REMOTE) */}
+            <h3 className="text-[13px] tracking-[0.08em] text-[var(--mute)] font-semibold mt-9 mb-3.5 uppercase">
+              LOCATION &amp; OPERATIONS
+            </h3>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
               {[
                 {
-                  city: language === 'en' ? 'Lahore Operations Head Office' : 'لاہور ہیڈ آفس',
-                  address: 'Level 4, Arfa Software Technology Park, Ferozepur Road, Lahore, Pakistan',
-                  contact: '+92 42 3578 9900',
-                  timing: 'Mon – Sat: 9:00 AM – 6:00 PM',
-                  badge: 'Principal Office'
+                  city: language === 'en' ? 'Remote Operations Desk' : 'ریموٹ آپریشنز ڈیسک',
+                  address:
+                    language === 'en'
+                      ? '100% Remote — Supporting retail shops, wholesalers & businesses nationwide online.'
+                      : 'مکمل طور پر ریموٹ (آن لائن) — پاکستان بھر کے دکانداروں اور کاروباروں کے لیے۔',
+                  contact: '0322-1758735',
+                  timing: 'Mon – Sat: 9:00 AM – 9:00 PM',
+                  badge: language === 'en' ? 'Remote' : 'ریموٹ'
                 },
                 {
-                  city: language === 'en' ? 'Karachi Regional Hub' : 'کراچی ریجنل آفس',
-                  address: 'Suite 203, Finance & Trade Centre (FTC), Main Shahrah-e-Faisal, Karachi, Pakistan',
-                  contact: '+92 21 3456 7890',
-                  timing: 'Mon – Fri: 9:00 AM – 5:30 PM',
-                  badge: 'Regional Hub'
+                  city: language === 'en' ? 'Remote Digital Support' : 'ریموٹ ڈیجیٹل سپورٹ',
+                  address:
+                    language === 'en'
+                      ? 'Remote onboarding, live troubleshooting & backup assistance via Phone, WhatsApp & Email (mnomi4884@gmail.com).'
+                      : 'فون، واٹس ایپ اور ای میل (mnomi4884@gmail.com) کے ذریعے فوری آن لائن معاونت۔',
+                  contact: '0303-0028281',
+                  timing: 'Online & Phone Assistance',
+                  badge: language === 'en' ? 'Online Hub' : 'آن لائن سپورٹ'
                 }
               ].map((office, idx) => (
-                <motion.div
+                <div
                   key={idx}
-                  initial={{ opacity: 0, y: 20 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true, margin: '-30px' }}
-                  transition={{
-                    duration: 0.6,
-                    delay: idx * 0.12,
-                    ease: smoothEase
-                  }}
-                  whileHover={{ y: -4 }}
-                  className="interactive-card bg-white dark:bg-zinc-900 rounded-2xl border border-slate-200/90 dark:border-zinc-800 p-6 sm:p-7 flex flex-col justify-between shadow-2xs group"
+                  className="bg-[var(--card)] border border-[var(--line)] rounded-[16px] p-5 flex flex-col justify-between"
                 >
-                  <div className="space-y-4">
-                    <div className="flex items-center justify-between">
-                      <div className="h-11 w-11 rounded-xl bg-emerald-50 dark:bg-zinc-800 text-[#064E3B] dark:text-emerald-400 group-hover:bg-[#064E3B] group-hover:text-[#D4AF37] dark:group-hover:bg-[#D4AF37]/20 flex items-center justify-center transition-colors">
-                        <MapPin className="h-5 w-5" />
-                      </div>
-                      <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-100/70 dark:bg-emerald-950/70 text-[#064E3B] dark:text-emerald-300">
+                  <div>
+                    <div className="flex items-center justify-between gap-2 mb-2">
+                      <small className="text-[12.5px] font-semibold text-[var(--gold)]">
                         {office.badge}
-                      </span>
+                      </small>
+                      <MapPin className="h-4 w-4 text-[var(--gold)]" />
                     </div>
-                    <div>
-                      <h4 className="text-base font-extrabold text-slate-900 dark:text-white">
-                        {office.city}
-                      </h4>
-                      <p className="text-sm text-slate-600 dark:text-zinc-300 mt-2 leading-relaxed">
-                        {office.address}
-                      </p>
-                    </div>
+                    <h4 className="text-[17px] font-bold text-[var(--ink)]">{office.city}</h4>
+                    <p className="text-[14px] text-[var(--mute)] mt-1.5 leading-relaxed">
+                      {office.address}
+                    </p>
                   </div>
-                  <div className="pt-4 mt-4 border-t border-slate-100 dark:border-zinc-800 flex flex-wrap items-center justify-between gap-2 text-xs">
-                    <span className="font-mono font-bold text-[#059669] dark:text-[#D4AF37]">
+                  <div className="mt-3.5 pt-2.5 border-t border-dashed border-[var(--line)] flex flex-wrap items-center justify-between gap-2 text-[13px]">
+                    <span className="font-mono font-semibold text-[var(--gold)] tabular-nums">
                       {office.contact}
                     </span>
-                    <span className="text-slate-500 dark:text-zinc-400 font-medium">
-                      {office.timing}
-                    </span>
+                    <span className="text-[var(--mute)]">{office.timing}</span>
                   </div>
-                </motion.div>
+                </div>
               ))}
             </div>
-          </div>
 
-          {/* 5. SEND US A MESSAGE SECTION */}
-          <div className="space-y-6 text-left">
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, margin: '-40px' }}
-              transition={{ duration: 0.6, ease: smoothEase }}
-              className="flex items-center gap-2.5"
-            >
-              <div className="h-2 w-2 rounded-full bg-[#059669]" />
-              <h3 className="text-xs sm:text-sm font-extrabold uppercase tracking-widest text-[#064E3B] dark:text-[#D4AF37]">
+            {/* SEND US A MESSAGE */}
+            <div className="flex flex-wrap items-center justify-between gap-3 mt-9 mb-3.5">
+              <h3 className="text-[13px] tracking-[0.08em] text-[var(--mute)] font-semibold uppercase">
                 SEND US A MESSAGE
               </h3>
-            </motion.div>
+              <a
+                href="mailto:mnomi4884@gmail.com"
+                className="text-xs font-semibold text-[var(--gold)] hover:underline"
+              >
+                {language === 'en'
+                  ? 'All inquiries are delivered to mnomi4884@gmail.com'
+                  : 'تمام سوالات براہ راست mnomi4884@gmail.com پر موصول ہوتے ہیں'}
+              </a>
+            </div>
 
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, margin: '-30px' }}
-              transition={{ duration: 0.6, ease: smoothEase }}
-              className="bg-white dark:bg-zinc-900 rounded-3xl border border-slate-200/90 dark:border-zinc-800 p-6 sm:p-10 shadow-sm"
-            >
-              <form onSubmit={handleSendMessage} className="space-y-5 max-w-3xl">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+            <div className="bg-[var(--card)] border border-[var(--line)] rounded-[20px] p-6 sm:p-8">
+              <form onSubmit={handleSendMessage} className="grid gap-4 max-w-[660px]">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 dark:text-zinc-300 mb-1.5 uppercase tracking-wider">
+                    <label className="block text-[13px] text-[var(--mute)] mb-1.5">
                       {language === 'en' ? 'Your Name' : 'آپ کا نام'} *
                     </label>
                     <input
@@ -1382,12 +1438,11 @@ export default function InteractiveLanding({
                       value={contactName}
                       onChange={(e) => setContactName(e.target.value)}
                       placeholder={language === 'en' ? 'e.g. Tariq Mehmood' : 'مثال: طارق محمود'}
-                      className="w-full px-4 py-3 text-sm rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 text-slate-900 dark:text-white transition-all focus:border-[#059669]"
+                      className="w-full px-3.5 py-2.5 text-[15px] rounded-[10px] border border-[var(--line)] bg-[var(--bg2)] text-[var(--ink)] placeholder-[var(--mute)]/70 focus:border-[var(--gold)]"
                     />
                   </div>
-
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 dark:text-zinc-300 mb-1.5 uppercase tracking-wider">
+                    <label className="block text-[13px] text-[var(--mute)] mb-1.5">
                       {language === 'en' ? 'Email or Mobile Number' : 'ای میل یا موبائل نمبر'} *
                     </label>
                     <input
@@ -1396,13 +1451,13 @@ export default function InteractiveLanding({
                       value={contactEmail}
                       onChange={(e) => setContactEmail(e.target.value)}
                       placeholder={language === 'en' ? 'e.g. 0300-1234567 or you@gmail.com' : 'مثال: 03001234567'}
-                      className="w-full px-4 py-3 text-sm rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 text-slate-900 dark:text-white transition-all focus:border-[#059669]"
+                      className="w-full px-3.5 py-2.5 text-[15px] rounded-[10px] border border-[var(--line)] bg-[var(--bg2)] text-[var(--ink)] placeholder-[var(--mute)]/70 focus:border-[var(--gold)]"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 dark:text-zinc-300 mb-1.5 uppercase tracking-wider">
+                  <label className="block text-[13px] text-[var(--mute)] mb-1.5">
                     {language === 'en' ? 'Subject / Inquiry Category' : 'موضوع / سوال کی قسم'}
                   </label>
                   <input
@@ -1410,12 +1465,12 @@ export default function InteractiveLanding({
                     value={contactSubject}
                     onChange={(e) => setContactSubject(e.target.value)}
                     placeholder={language === 'en' ? 'e.g. Customer Ledger Sync or Billing' : 'مثال: کھاتا سنک یا بلنگ'}
-                    className="w-full px-4 py-3 text-sm rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 text-slate-900 dark:text-white transition-all focus:border-[#059669]"
+                    className="w-full px-3.5 py-2.5 text-[15px] rounded-[10px] border border-[var(--line)] bg-[var(--bg2)] text-[var(--ink)] placeholder-[var(--mute)]/70 focus:border-[var(--gold)]"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 dark:text-zinc-300 mb-1.5 uppercase tracking-wider">
+                  <label className="block text-[13px] text-[var(--mute)] mb-1.5">
                     {language === 'en' ? 'Your Message' : 'آپ کا پیغام'} *
                   </label>
                   <textarea
@@ -1428,17 +1483,15 @@ export default function InteractiveLanding({
                         ? 'Describe how we can assist your business...'
                         : 'ہمیں تفصیل سے بتائیں ہم آپ کے کاروبار کی کیسے مدد کر سکتے ہیں...'
                     }
-                    className="w-full px-4 py-3 text-sm rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 text-slate-900 dark:text-white transition-all focus:border-[#059669] resize-none"
+                    className="w-full px-3.5 py-2.5 text-[15px] rounded-[10px] border border-[var(--line)] bg-[var(--bg2)] text-[var(--ink)] placeholder-[var(--mute)]/70 focus:border-[var(--gold)] resize-none"
                   />
                 </div>
 
-                <div className="pt-2 flex flex-wrap items-center justify-between gap-4">
-                  <motion.button
-                    whileTap={{ scale: 0.97 }}
-                    whileHover={{ y: -2 }}
+                <div className="pt-1 flex flex-wrap items-center gap-4">
+                  <button
                     type="submit"
                     disabled={isSubmittingMessage}
-                    className="relative overflow-hidden inline-flex items-center justify-center gap-2.5 px-8 py-3.5 rounded-xl bg-meezan-btn text-white text-sm font-extrabold shadow-md cursor-pointer transition-all disabled:opacity-50"
+                    className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-[10px] bg-[var(--gold)] text-[var(--gi)] text-[14.5px] font-semibold hover:-translate-y-0.5 hover:shadow-[0_10px_24px_-8px_var(--gold)] transition-all cursor-pointer disabled:opacity-50"
                   >
                     <span>
                       {isSubmittingMessage
@@ -1450,64 +1503,76 @@ export default function InteractiveLanding({
                         : 'پیغام بھیجیں'}
                     </span>
                     <Send className="h-4 w-4" />
-                  </motion.button>
+                  </button>
 
                   {messageSuccess && (
-                    <motion.div
-                      initial={{ opacity: 0, x: -10 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      className="inline-flex items-center gap-2 text-xs font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/50 px-3.5 py-2 rounded-xl border border-emerald-200 dark:border-emerald-800/60"
-                    >
-                      <CheckCircle2 className="h-4 w-4" />
+                    <div className="flex flex-wrap items-center gap-2.5 text-[13px] font-semibold text-[var(--good)]">
+                      <CheckCircle2 className="h-4 w-4 shrink-0" />
                       <span>
-                        {language === 'en'
-                          ? 'Thank you! Your message has been received. Our team will contact you shortly.'
-                          : 'شکریہ! آپ کا پیغام موصول ہو چکا ہے۔ ہماری ٹیم جلد رابطہ کرے گی۔'}
+                        {messageEmailSent
+                          ? language === 'en'
+                            ? 'Inquiry sent directly to mnomi4884@gmail.com!'
+                            : 'آپ کا پیغام براہ راست mnomi4884@gmail.com پر بھیج دیا گیا ہے!'
+                          : language === 'en'
+                          ? 'Inquiry recorded for mnomi4884@gmail.com!'
+                          : 'آپ کا پیغام mnomi4884@gmail.com کے لیے محفوظ کر لیا گیا ہے!'}
                       </span>
-                    </motion.div>
+                      {fallbackMailtoUrl && (
+                        <a href={fallbackMailtoUrl} className="underline font-bold text-[var(--gold)]">
+                          {language === 'en' ? 'Open Email App' : 'ای میل ایپ کھولیں'}
+                        </a>
+                      )}
+                    </div>
+                  )}
+
+                  {messageError && (
+                    <div className="flex flex-wrap items-center gap-2.5 text-[13px] font-semibold text-[#b91c1c] dark:text-[#f08a6b]">
+                      <span>{messageError}</span>
+                      {fallbackMailtoUrl && (
+                        <a href={fallbackMailtoUrl} className="underline font-bold">
+                          {language === 'en' ? 'Send via Email App' : 'ای میل ایپ سے بھیجیں'}
+                        </a>
+                      )}
+                    </div>
                   )}
                 </div>
               </form>
-            </motion.div>
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      </main>
 
-      {/* 9. SITE DIRECTORY & LEGAL LINKS (Dark Theme Visual Anchor) */}
+      {/* 9. SITE DIRECTORY & LEGAL LINKS */}
       <section
         aria-label="Site directory"
-        className="bg-[#042F24] border-t border-white/10 py-14 px-4 sm:px-8 text-left"
+        className="bg-[var(--bg2)] border-t border-[var(--line)] py-11 px-4 sm:px-6 text-start"
       >
-        <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-12 gap-10">
-          {/* Brand Column */}
-          <div className="md:col-span-5 space-y-3.5">
-            <div className="flex items-center gap-2.5">
+        <div className="max-w-[1120px] mx-auto grid grid-cols-1 md:grid-cols-[1.4fr_1fr_1fr] gap-8">
+          <div>
+            <div className="flex items-center gap-2.5 font-extrabold text-[19px] font-[var(--head)] text-[var(--ink)]">
               <MeezanFlowLogo size="sm" />
-              <span className="text-lg font-extrabold tracking-tight text-white">
-                {BRAND.name}
-              </span>
+              <span>{BRAND.name}</span>
             </div>
-            <p className="text-sm font-bold text-emerald-400">
+            <p className="text-sm font-semibold text-[var(--gold)] my-2">
               {BRAND.getTagline(language)}
             </p>
-            <p className="text-sm text-gray-300 max-w-sm leading-relaxed font-medium">
+            <p className="text-[14px] text-[var(--mute)] max-w-[40ch] leading-relaxed">
               {language === 'en'
                 ? 'Modern business accounting, customer credit folders, cash book management, and invoicing for small businesses, shopkeepers, and wholesalers.'
                 : 'پاکستان بھر کے کاروباروں، دکانداروں اور ہول سیلرز کے لیے جدید اکاؤنٹنگ، ادھار ٹریکنگ، کیش بک اور انوائس مینجمنٹ سسٹم۔'}
             </p>
           </div>
 
-          {/* Product Navigation */}
-          <div className="md:col-span-3 space-y-3.5">
-            <div className="text-sm font-extrabold uppercase tracking-wider text-white">
+          <div>
+            <h4 className="text-[15px] font-bold text-[var(--ink)] mb-2.5">
               {language === 'en' ? 'Product' : 'پروڈکٹ'}
-            </div>
-            <ul className="space-y-2.5 text-sm sm:text-base font-medium text-gray-300">
+            </h4>
+            <ul className="list-none p-0 m-0 space-y-1.5 text-[14.5px]">
               <li>
                 <button
                   type="button"
                   onClick={() => scrollToSection('features')}
-                  className="text-gray-300 hover:text-emerald-400 transition-colors cursor-pointer"
+                  className="text-[var(--mute)] hover:text-[var(--ink)] py-1 transition-colors cursor-pointer"
                 >
                   {language === 'en' ? 'Features' : 'خصوصیات'}
                 </button>
@@ -1516,7 +1581,7 @@ export default function InteractiveLanding({
                 <button
                   type="button"
                   onClick={() => scrollToSection('how-it-works')}
-                  className="text-gray-300 hover:text-emerald-400 transition-colors cursor-pointer"
+                  className="text-[var(--mute)] hover:text-[var(--ink)] py-1 transition-colors cursor-pointer"
                 >
                   {language === 'en' ? 'How It Works' : 'طریقہ کار'}
                 </button>
@@ -1525,7 +1590,7 @@ export default function InteractiveLanding({
                 <button
                   type="button"
                   onClick={() => scrollToSection('benefits')}
-                  className="text-gray-300 hover:text-emerald-400 transition-colors cursor-pointer"
+                  className="text-[var(--mute)] hover:text-[var(--ink)] py-1 transition-colors cursor-pointer"
                 >
                   {language === 'en' ? 'Benefits' : 'فوائد'}
                 </button>
@@ -1534,7 +1599,7 @@ export default function InteractiveLanding({
                 <button
                   type="button"
                   onClick={() => scrollToSection('faq')}
-                  className="text-gray-300 hover:text-emerald-400 transition-colors cursor-pointer"
+                  className="text-[var(--mute)] hover:text-[var(--ink)] py-1 transition-colors cursor-pointer"
                 >
                   {language === 'en' ? 'FAQ' : 'عام سوالات'}
                 </button>
@@ -1543,7 +1608,7 @@ export default function InteractiveLanding({
                 <button
                   type="button"
                   onClick={() => scrollToSection('support')}
-                  className="text-gray-300 hover:text-emerald-400 transition-colors cursor-pointer"
+                  className="text-[var(--mute)] hover:text-[var(--ink)] py-1 transition-colors cursor-pointer"
                 >
                   {language === 'en' ? 'Support & Helplines' : 'مدد و ہیلپ لائن'}
                 </button>
@@ -1551,17 +1616,16 @@ export default function InteractiveLanding({
             </ul>
           </div>
 
-          {/* Account & Legal */}
-          <div className="md:col-span-4 space-y-3.5">
-            <div className="text-sm font-extrabold uppercase tracking-wider text-white">
+          <div>
+            <h4 className="text-[15px] font-bold text-[var(--ink)] mb-2.5">
               {language === 'en' ? 'Account & Legal' : 'اکاؤنٹ اور قانونی معلومات'}
-            </div>
-            <ul className="space-y-2.5 text-sm sm:text-base font-medium text-gray-300">
+            </h4>
+            <ul className="list-none p-0 m-0 space-y-1.5 text-[14.5px]">
               <li>
                 <button
                   type="button"
                   onClick={() => onOpenAuth('login')}
-                  className="text-gray-300 hover:text-emerald-400 transition-colors cursor-pointer"
+                  className="text-[var(--mute)] hover:text-[var(--ink)] py-1 transition-colors cursor-pointer"
                 >
                   {language === 'en' ? 'Merchant Login' : 'مرچنٹ لاگ ان'}
                 </button>
@@ -1570,7 +1634,7 @@ export default function InteractiveLanding({
                 <button
                   type="button"
                   onClick={() => onOpenAuth('signup')}
-                  className="text-gray-300 hover:text-emerald-400 transition-colors cursor-pointer"
+                  className="text-[var(--mute)] hover:text-[var(--ink)] py-1 transition-colors cursor-pointer"
                 >
                   {language === 'en' ? 'Create Free Account' : 'مفت اکاؤنٹ بنائیں'}
                 </button>
@@ -1579,7 +1643,7 @@ export default function InteractiveLanding({
                 <button
                   type="button"
                   onClick={() => setLegalModal('privacy')}
-                  className="text-gray-300 hover:text-emerald-400 transition-colors cursor-pointer"
+                  className="text-[var(--mute)] hover:text-[var(--ink)] py-1 transition-colors cursor-pointer"
                 >
                   {language === 'en' ? 'Privacy Policy' : 'پرائیویسی پالیسی'}
                 </button>
@@ -1588,7 +1652,7 @@ export default function InteractiveLanding({
                 <button
                   type="button"
                   onClick={() => setLegalModal('terms')}
-                  className="text-gray-300 hover:text-emerald-400 transition-colors cursor-pointer"
+                  className="text-[var(--mute)] hover:text-[var(--ink)] py-1 transition-colors cursor-pointer"
                 >
                   {language === 'en' ? 'Terms of Service' : 'شرائط و ضوابط'}
                 </button>
@@ -1600,10 +1664,10 @@ export default function InteractiveLanding({
 
       {/* Privacy Policy / Terms of Service Modal */}
       {legalModal && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-2xl max-w-lg w-full p-6 shadow-xl text-left space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-200 dark:border-zinc-800 pb-3">
-              <h3 className="text-base font-bold text-slate-900 dark:text-white">
+        <div className="fixed inset-0 z-[70] bg-black/60 backdrop-blur-xs grid place-items-center p-4 overflow-auto">
+          <div className="bg-[var(--card)] border border-[var(--line)] rounded-[20px] max-w-[520px] w-full p-7 shadow-2xl text-start space-y-4">
+            <div className="flex items-center justify-between border-b border-[var(--line)] pb-3">
+              <h3 className="text-[22px] font-bold text-[var(--ink)]">
                 {legalModal === 'privacy'
                   ? language === 'en'
                     ? `Privacy Policy · ${BRAND.name}`
@@ -1615,34 +1679,34 @@ export default function InteractiveLanding({
               <button
                 type="button"
                 onClick={() => setLegalModal(null)}
-                className="text-slate-400 hover:text-slate-700 dark:hover:text-white p-1 cursor-pointer"
+                className="text-[var(--mute)] hover:text-[var(--ink)] p-1 cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <div className="text-xs sm:text-sm text-slate-600 dark:text-zinc-300 space-y-3 leading-relaxed max-h-80 overflow-y-auto pr-1">
+            <div className="text-sm text-[var(--mute)] space-y-3 leading-relaxed max-h-80 overflow-y-auto pe-1">
               {legalModal === 'privacy' ? (
                 <>
                   <p>
-                    <strong>1. Data Ownership:</strong> Your customer ledgers, supplier records, cash book entries, and invoices belong strictly to your business account.
+                    <strong className="text-[var(--ink)]">1. Data Ownership:</strong> Your customer ledgers, supplier records, cash book entries, and invoices belong strictly to your business account.
                   </p>
                   <p>
-                    <strong>2. Authentication & Storage:</strong> {BRAND.name} authenticates sessions via Firebase Authentication and stores records in isolated workspace collections with automatic pre-deletion backups.
+                    <strong className="text-[var(--ink)]">2. Authentication & Storage:</strong> {BRAND.name} authenticates sessions via Firebase Authentication and stores records in isolated workspace collections with automatic pre-deletion backups.
                   </p>
                   <p>
-                    <strong>3. No Third-Party Sharing:</strong> Customer phone numbers and transaction histories are never sold or shared with third-party advertisers.
+                    <strong className="text-[var(--ink)]">3. No Third-Party Sharing:</strong> Customer phone numbers and transaction histories are never sold or shared with third-party advertisers.
                   </p>
                 </>
               ) : (
                 <>
                   <p>
-                    <strong>1. Account Responsibility:</strong> Business owners are responsible for managing role permissions (Owner, Manager, Employee) within their organization.
+                    <strong className="text-[var(--ink)]">1. Account Responsibility:</strong> Business owners are responsible for managing role permissions (Owner, Manager, Employee) within their organization.
                   </p>
                   <p>
-                    <strong>2. Financial Record Accuracy:</strong> {BRAND.name} provides automated double-entry ledger calculations and exportable statements; users should periodically download backup snapshots for offline archiving.
+                    <strong className="text-[var(--ink)]">2. Financial Record Accuracy:</strong> {BRAND.name} provides automated double-entry ledger calculations and exportable statements; users should periodically download backup snapshots for offline archiving.
                   </p>
                   <p>
-                    <strong>3. Messaging Compliance:</strong> SMS and WhatsApp reminders are dispatched directly through the user’s device with explicit merchant consent.
+                    <strong className="text-[var(--ink)]">3. Messaging Compliance:</strong> SMS and WhatsApp reminders are dispatched directly through the user’s device with explicit merchant consent.
                   </p>
                 </>
               )}
@@ -1651,7 +1715,7 @@ export default function InteractiveLanding({
               <button
                 type="button"
                 onClick={() => setLegalModal(null)}
-                className="px-5 py-2.5 rounded-xl bg-meezan-btn text-white text-xs font-bold cursor-pointer"
+                className="px-5 py-2.5 rounded-[10px] bg-[var(--gold)] text-[var(--gi)] text-sm font-semibold cursor-pointer"
               >
                 {language === 'en' ? 'Close' : 'بند کریں'}
               </button>

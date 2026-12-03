@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
+import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import { 
   BookOpen, 
   Users, 
@@ -41,17 +41,15 @@ import {
   ChevronRight,
   Eye,
   EyeOff,
-  CalendarClock,
   Send,
-  Menu,
-  PanelLeftClose,
-  PanelLeftOpen,
   BarChart3,
   Settings,
   LogOut,
   ShoppingBag,
   Briefcase,
-  Cloud
+  Sparkles,
+  Scale,
+  Receipt
 } from 'lucide-react';
 import { api } from './api';
 import { translations, Language } from './translations';
@@ -66,9 +64,8 @@ import {
   FinancialStats,
   UserRole 
 } from './types';
-import ThemeToggle from './components/ThemeToggle';
-import LanguageToggle from './components/LanguageToggle';
-import DashboardCharts from './components/DashboardCharts';
+import DashboardCharts, { AnalyticsTimeRange } from './components/DashboardCharts';
+import FinancialInsights from './components/FinancialInsights';
 import InvoicePrinter from './components/InvoicePrinter';
 import InteractiveLanding from './components/InteractiveLanding';
 import AuthPages, { AuthScreenMode } from './components/AuthPages';
@@ -76,6 +73,8 @@ import DebtSummary from './components/DebtSummary';
 import CustomerFolderSystem from './components/CustomerFolderSystem';
 import CustomerAccountReportModal from './components/CustomerAccountReportModal';
 import BusinessDashboard, { AppTab } from './components/BusinessDashboard';
+import TopNavBar from './components/TopNavBar';
+import StaffManagement, { StaffTab } from './components/StaffManagement';
 import { GoogleDriveBackupHub } from './components/GoogleDriveBackupHub';
 import {
   BackupModuleType,
@@ -143,24 +142,8 @@ export default function App() {
 
   // App Layout States - Default to 'dashboard'
   const [activeTab, setActiveTab] = useState<AppTab>('dashboard');
-  const [paymentSubTab, setPaymentSubTab] = useState<'transactions' | 'cashbook'>('transactions');
+  const [intelligenceRange, setIntelligenceRange] = useState<AnalyticsTimeRange>('30d');
   const [hideBalance, setHideBalance] = useState(false);
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
-  const [isInvMenuOpen, setIsInvMenuOpen] = useState<boolean>(false);
-
-  // Keep "Business Operations" parent menu expanded whenever Business Operations or any of its 4 sub-sections is active
-  useEffect(() => {
-    if (
-      activeTab === 'business-operations' ||
-      activeTab === 'customers' ||
-      activeTab === 'suppliers' ||
-      activeTab === 'invoices' ||
-      activeTab === 'inventory'
-    ) {
-      setIsInvMenuOpen(true);
-    }
-  }, [activeTab]);
   const [language, setLanguage] = useState<Language>(() => {
     return (localStorage.getItem('lang') as Language) || 'en';
   });
@@ -314,10 +297,12 @@ export default function App() {
   const [invIsPaid, setInvIsPaid] = useState(true);
 
   const t = translations[language];
+  const prefersReducedMotion = useReducedMotion();
 
-  // Set initial text direction
+  // Set initial text direction and html lang
   useEffect(() => {
     document.documentElement.dir = language === 'ur' ? 'rtl' : 'ltr';
+    document.documentElement.lang = language;
   }, [language]);
 
   // Fetch all business records from Express backend
@@ -653,6 +638,8 @@ export default function App() {
     setIsDriveConnected(false);
     setDriveSyncStatus('idle');
     setUser(null);
+    setShowAuthModal(false);
+    setAuthScreenMode('landing');
     localStorage.removeItem('user_session');
     localStorage.removeItem('token');
   };
@@ -1815,7 +1802,7 @@ export default function App() {
     : authScreenMode;
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] dark:bg-zinc-950 text-slate-900 dark:text-zinc-100 flex flex-col font-sans transition-colors duration-200">
+    <div className="min-h-screen bg-[var(--bg)] text-[var(--ink)] flex flex-col font-sans">
       <div className="flex-1 flex flex-col">
         {!user ? (
           <>
@@ -1885,40 +1872,40 @@ export default function App() {
 
             {/* iOS PWA Install Instruction Modal */}
             {showIosInstruction && (
-              <div className="fixed inset-0 z-[100] bg-slate-900/70 backdrop-blur-xs flex justify-center items-center p-4">
-                <div className="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-2xl w-full max-w-sm p-5 sm:p-6 shadow-2xl relative">
+              <div className="fixed inset-0 z-[100] bg-black/70 backdrop-blur-xs flex justify-center items-center p-4">
+                <div className="bg-[var(--card)] border border-[var(--line)] rounded-[18px] w-full max-w-sm p-5 sm:p-6 shadow-2xl relative">
                   <div className="flex flex-col items-center text-center">
                     <div className="mb-4">
                       <MeezanFlowLogo size={48} />
                     </div>
 
-                    <h3 className="text-base font-bold text-slate-900 dark:text-white mb-2 leading-snug">
+                    <h3 className="text-base font-bold text-[var(--ink)] mb-2 leading-snug">
                       {language === 'en' ? `Install ${BRAND.name}` : 'میزان فلو انسٹال کریں'}
                     </h3>
-                    <p className="text-xs text-slate-500 dark:text-zinc-400 mb-5 leading-relaxed">
+                    <p className="text-xs text-[var(--mute)] mb-5 leading-relaxed">
                       {t.installDesc}
                     </p>
 
-                    <div className="w-full text-left bg-slate-50 dark:bg-zinc-950 p-4 rounded-xl border border-slate-200/80 dark:border-zinc-800 space-y-3 mb-5">
+                    <div className="w-full text-start bg-[var(--bg2)] p-4 rounded-xl border border-[var(--line)] space-y-3 mb-5">
                       <div className="flex gap-2.5 items-start">
-                        <span className="h-5 w-5 font-bold text-[10px] bg-[#042F24] text-[#D4AF37] rounded-full flex items-center justify-center shrink-0">
+                        <span className="h-5 w-5 font-bold text-[10px] bg-[var(--gold)] text-[var(--gi)] rounded-full flex items-center justify-center shrink-0">
                           1
                         </span>
-                        <p className="text-xs text-slate-700 dark:text-zinc-300 font-medium pt-0.5">
+                        <p className="text-xs text-[var(--ink)] font-medium pt-0.5">
                           {language === 'en'
                             ? 'Open this webpage in Apple Safari browser.'
                             : 'اس لنک کو اپنے آئی فون کے سفاری (Safari) براؤزر میں کھولیں۔'}
                         </p>
                       </div>
                       <div className="flex gap-2.5 items-start">
-                        <span className="h-5 w-5 font-bold text-[10px] bg-[#042F24] text-[#D4AF37] rounded-full flex items-center justify-center shrink-0">
+                        <span className="h-5 w-5 font-bold text-[10px] bg-[var(--gold)] text-[var(--gi)] rounded-full flex items-center justify-center shrink-0">
                           2
                         </span>
-                        <p className="text-xs text-slate-700 dark:text-zinc-300 font-medium pt-0.5">
+                        <p className="text-xs text-[var(--ink)] font-medium pt-0.5">
                           {language === 'en' ? (
                             <>
                               Tap the{' '}
-                              <span className="inline-flex items-center px-1.5 py-0.5 bg-slate-200 dark:bg-zinc-800 rounded text-[10px] font-bold">
+                              <span className="inline-flex items-center px-1.5 py-0.5 bg-[var(--card)] border border-[var(--line)] rounded text-[10px] font-bold">
                                 Share
                               </span>{' '}
                               button at the bottom of the screen.
@@ -1926,7 +1913,7 @@ export default function App() {
                           ) : (
                             <>
                               صفحے کے نیچے موجود{' '}
-                              <span className="inline-flex items-center px-1.5 py-0.5 bg-slate-200 dark:bg-zinc-800 rounded text-[10px] font-bold">
+                              <span className="inline-flex items-center px-1.5 py-0.5 bg-[var(--card)] border border-[var(--line)] rounded text-[10px] font-bold">
                                 شیئر (Share)
                               </span>{' '}
                               بٹن پر کلک کریں۔
@@ -1935,10 +1922,10 @@ export default function App() {
                         </p>
                       </div>
                       <div className="flex gap-2.5 items-start">
-                        <span className="h-5 w-5 font-bold text-[10px] bg-[#042F24] text-[#D4AF37] rounded-full flex items-center justify-center shrink-0">
+                        <span className="h-5 w-5 font-bold text-[10px] bg-[var(--gold)] text-[var(--gi)] rounded-full flex items-center justify-center shrink-0">
                           3
                         </span>
-                        <p className="text-xs text-slate-700 dark:text-zinc-300 font-medium pt-0.5">
+                        <p className="text-xs text-[var(--ink)] font-medium pt-0.5">
                           {language === 'en'
                             ? 'Scroll down and select "Add to Home Screen".'
                             : 'تھوڑا نیچے جا کر "Add to Home Screen" منتخب کریں۔'}
@@ -1949,7 +1936,7 @@ export default function App() {
                     <button
                       type="button"
                       onClick={() => setShowIosInstruction(false)}
-                      className="w-full py-2.5 rounded-xl bg-meezan-btn text-white text-xs font-semibold transition-all cursor-pointer"
+                      className="w-full py-2.5 rounded-xl bg-[var(--gold)] text-[var(--gi)] text-xs font-bold transition-all cursor-pointer hover:brightness-105"
                     >
                       {language === 'en' ? 'Got It' : 'ٹھیک ہے'}
                     </button>
@@ -1959,818 +1946,71 @@ export default function App() {
             )}
           </>
         ) : (
-          <div className="flex-1 bg-[#FAF9F6] dark:bg-zinc-950 flex flex-col min-w-0">
-            {/* Top Deep Emerald & Forest Green Fintech Header */}
-            <header className="bg-meezan-header text-white sticky top-0 z-40 shadow-md border-b border-emerald-900/40">
-              <div className="max-w-7xl mx-auto px-3 sm:px-6 pt-4 pb-6 sm:pt-5 sm:pb-7">
-                <div className="flex justify-between items-center gap-2">
-                  {/* Left: Mobile Hamburger + Back Button + Brand Title */}
-                  <div className="flex items-center gap-2 sm:gap-3 min-w-0">
-                    <button
-                      type="button"
-                      id="mobile-menu-toggle-btn"
-                      onClick={() => setIsMobileMenuOpen(true)}
-                      aria-label="Open navigation menu"
-                      className="md:hidden p-2 -ml-1 rounded-xl text-white hover:bg-white/15 transition-colors cursor-pointer shrink-0"
-                    >
-                      <Menu className="h-5 w-5" />
-                    </button>
+          <div className="flex-1 bg-[var(--bg)] text-[var(--ink)] flex flex-col min-w-0">
+            {/* Desktop Sidebar + Compact Top Header + Mobile Bottom Tabs */}
+            <TopNavBar
+              user={user}
+              language={language}
+              setLanguage={setLanguage}
+              activeTab={activeTab}
+              selectedCustomerId={selectedCustomerId}
+              onNavigateTab={(targetTab) => {
+                setActiveTab(targetTab);
+                if (targetTab === 'customers') {
+                  setSelectedCustomerId(null);
+                }
+                setSearchTerm('');
+                setFilterOption('all');
+              }}
+              onSelectCustomer={setSelectedCustomerId}
+              onOpenModal={setActiveModal}
+              customers={customers}
+              suppliers={suppliers}
+              transactions={transactions}
+              inventory={inventory}
+              invoices={invoices}
+              lowStockCount={lowStockItems.length}
+              hideBalance={hideBalance}
+              onToggleHideBalance={() => setHideBalance((prev) => !prev)}
+              isSyncing={isSyncing}
+              lastSync={lastSync}
+              onRefresh={fetchAllData}
+              isDriveConnected={isDriveConnected}
+              driveSyncStatus={driveSyncStatus}
+              driveLastSync={driveLastSync}
+              driveError={driveError}
+              canInstallApp={Boolean(
+                showInstallBtn ||
+                  (!isInStandaloneMode &&
+                    typeof window !== 'undefined' &&
+                    /iPad|iPhone|iPod/.test(window.navigator.userAgent) &&
+                    !(window as any).MSStream)
+              )}
+              onInstallApp={handleInstallClick}
+              onLogout={handleLogout}
+              t={t}
+            />
 
-                    {(selectedCustomerId !== null || activeTab !== 'dashboard') ? (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          if (selectedCustomerId !== null) {
-                            setSelectedCustomerId(null);
-                          } else if (
-                            activeTab === 'customers' ||
-                            activeTab === 'suppliers' ||
-                            activeTab === 'invoices' ||
-                            activeTab === 'inventory'
-                          ) {
-                            setActiveTab('business-operations');
-                          } else {
-                            setActiveTab('dashboard');
-                          }
-                        }}
-                        aria-label="Back"
-                        className="p-1.5 rounded-xl text-white hover:bg-white/15 transition-colors cursor-pointer shrink-0"
-                      >
-                        <ArrowLeft className="h-5 w-5" />
-                      </button>
-                    ) : (
-                      <MeezanFlowLogo size={36} className="shrink-0 hidden sm:inline-flex" />
-                    )}
-
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-2">
-                        <h1 className="text-lg sm:text-xl font-black text-white tracking-tight truncate leading-none">
-                          {activeTab === 'dashboard'
-                            ? (language === 'en' ? `${BRAND.name} Dashboard` : 'میزان فلو ڈیش بورڈ')
-                            : activeTab === 'business-operations'
-                            ? (language === 'en' ? 'Business Operations' : 'کاروباری آپریشنز')
-                            : activeTab === 'customers'
-                            ? (language === 'en' ? 'Business Operations • Customers' : 'کاروباری آپریشنز • گاہک کھاتے')
-                            : activeTab === 'suppliers'
-                            ? (language === 'en' ? 'Business Operations • Suppliers' : 'کاروباری آپریشنز • سپلائرز')
-                            : activeTab === 'invoices'
-                            ? (language === 'en' ? 'Business Operations • Invoices' : 'کاروباری آپریشنز • انوائسز / بلز')
-                            : activeTab === 'inventory'
-                            ? (language === 'en' ? 'Business Operations • Inventory' : 'کاروباری آپریشنز • اسٹاک / انوینٹری')
-                            : activeTab === 'cashbook'
-                            ? (language === 'en' ? 'Payments & Transactions' : 'ادائیگیاں اور لین دین')
-                            : (language === 'en' ? 'Settings & Preferences' : 'ترتیبات')}
-                        </h1>
-                      </div>
-                      <p className="text-[10px] text-emerald-100/85 font-semibold mt-0.5 max-w-[200px] sm:max-w-xs truncate">
-                        {user.businessName}
-                        <span className="hidden sm:inline"> • {lastSync ? `Synced ${lastSync}` : BRAND.tagline}</span>
-                      </p>
-                    </div>
-                  </div>
-
-                  {/* Right: COLLECTION Gold Badge + Settings & Profile Controls */}
-                  <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
-                    {/* COLLECTION Button */}
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setActiveTab('dashboard');
-                        setSelectedCustomerId(null);
-                        setTimeout(() => {
-                          const el = document.getElementById('debt-summary-section');
-                          if (el) el.scrollIntoView({ behavior: 'smooth' });
-                        }, 100);
-                      }}
-                      className="flex items-center gap-1.5 px-3 sm:px-3.5 py-1.5 rounded-xl bg-meezan-collection text-xs sm:text-xs font-extrabold cursor-pointer transition-transform active:scale-95"
-                    >
-                      <CalendarClock className="h-3.5 w-3.5 text-[#042F24] shrink-0" />
-                      <span className="tracking-wider uppercase text-[11px] font-black text-[#042F24]">
-                        {language === 'en' ? 'COLLECTION' : 'وصولی'}
-                      </span>
-                    </button>
-
-                    {/* PWA Install Button */}
-                    {(showInstallBtn || (!isInStandaloneMode && (typeof window !== 'undefined' && /iPad|iPhone|iPod/.test(window.navigator.userAgent) && !(window as any).MSStream))) && (
-                      <button
-                        type="button"
-                        onClick={handleInstallClick}
-                        title={t.installDesc}
-                        className="hidden lg:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-extrabold border border-white/25 transition-all cursor-pointer"
-                      >
-                        <Download className="h-3.5 w-3.5" />
-                        <span>{t.installApp}</span>
-                      </button>
-                    )}
-
-                    {/* Google Drive & Excel Backup Synchronization Status Button */}
-                    {user.role === 'Owner' && (
-                      <button
-                        type="button"
-                        id="header-drive-backup-status-btn"
-                        onClick={() => setActiveModal('backups')}
-                        title={
-                          driveError
-                            ? `Backup Sync Error: ${driveError}`
-                            : driveLastSync
-                              ? `Last Drive Sync: ${new Date(driveLastSync).toLocaleString()}`
-                              : 'Open Google Drive & Excel Backup Hub'
-                        }
-                        className={`flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl text-[11px] font-extrabold border transition-all cursor-pointer ${
-                          driveSyncStatus === 'error'
-                            ? 'bg-red-500/25 border-red-300/60 text-red-100 hover:bg-red-500/35'
-                            : driveSyncStatus === 'syncing'
-                              ? 'bg-amber-500/25 border-amber-300/50 text-amber-100'
-                              : isDriveConnected
-                                ? 'bg-emerald-500/20 border-emerald-300/40 text-emerald-100 hover:bg-emerald-500/30'
-                                : 'bg-white/10 border-white/20 text-white hover:bg-white/20'
-                        }`}
-                      >
-                        {driveSyncStatus === 'syncing' ? (
-                          <RefreshCw className="h-3.5 w-3.5 text-[#D4AF37] animate-spin shrink-0" />
-                        ) : driveSyncStatus === 'error' ? (
-                          <AlertTriangle className="h-3.5 w-3.5 text-red-300 shrink-0" />
-                        ) : (
-                          <Cloud className="h-3.5 w-3.5 text-[#D4AF37] shrink-0" />
-                        )}
-                        <span className="hidden md:inline">
-                          {driveSyncStatus === 'syncing'
-                            ? language === 'en'
-                              ? 'Syncing .xlsx...'
-                              : 'بیک اپ سنک...'
-                            : driveSyncStatus === 'error'
-                              ? language === 'en'
-                                ? 'Backup Error!'
-                                : 'بیک اپ خرابی'
-                              : isDriveConnected
-                                ? language === 'en'
-                                  ? 'Drive Synced'
-                                  : 'ڈرائیو محفوظ'
-                                : language === 'en'
-                                  ? 'Drive Backup'
-                                  : 'ڈرائیو بیک اپ'}
-                        </span>
-                      </button>
-                    )}
-
-                    {isSyncing ? (
-                      <div className="p-2">
-                        <RefreshCw className="h-4 w-4 text-[#D4AF37] animate-spin shrink-0" />
-                      </div>
-                    ) : (
-                      <button 
-                        onClick={fetchAllData}
-                        title={language === 'en' ? 'Sync Ledger' : 'ریفریش کریں'}
-                        className="p-2 text-white/90 hover:text-white rounded-xl hover:bg-white/15 transition-colors cursor-pointer"
-                      >
-                        <RefreshCw className="h-4 w-4" />
-                      </button>
-                    )}
-
-                    <div className="hidden sm:block">
-                      <LanguageToggle language={language} setLanguage={setLanguage} />
-                    </div>
-                    <ThemeToggle />
-
-                    {/* User Profile & Logout (Desktop/Tablet) */}
-                    <div className="hidden sm:flex items-center gap-2">
-                      <button
-                        id="logout-btn"
-                        onClick={handleLogout}
-                        className="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-xs font-extrabold text-white transition-all cursor-pointer"
-                      >
-                        {t.logout}
-                      </button>
-                    </div>
-                  </div>
-                </div>
+      {/* Workspace Container with Desktop Sidebar Offset & Mobile Bottom Bar Clearance */}
+      <div className="lg:ps-[252px] flex-1 flex flex-col min-w-0">
+        <div className="max-w-[1220px] w-full mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8 pb-24 lg:pb-12 flex-1 flex flex-col min-w-0">
+          {/* Dynamic Display Area */}
+          <main className="flex-1 w-full min-w-0" id="main-content-window">
+            {globalError && (
+              <div className="mb-5 bg-[var(--gold)]/10 border border-[var(--gold)]/35 p-3.5 sm:p-4 rounded-xl flex items-center gap-3 text-[var(--gold)] text-xs font-medium">
+                <AlertTriangle className="h-5 w-5 shrink-0" />
+                <div className="break-words">{globalError}</div>
               </div>
-            </header>
-
-            {/* Business Operations Hierarchy Breadcrumb & Sub-Navigation Bar */}
-            {selectedCustomerId === null &&
-              (activeTab === 'customers' ||
-                activeTab === 'suppliers' ||
-                activeTab === 'invoices' ||
-                activeTab === 'inventory') && (
-                <div className="max-w-7xl mx-auto w-full px-3 sm:px-6 mt-3 sm:mt-4 mb-1 relative z-20">
-                  <div className="bg-white dark:bg-zinc-900 rounded-2xl shadow-2xs border border-slate-200/80 dark:border-zinc-800 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <div className="flex items-center gap-2 text-xs font-extrabold text-slate-600 dark:text-zinc-300 flex-wrap">
-                      <button
-                        type="button"
-                        onClick={() => setActiveTab('dashboard')}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 hover:bg-slate-100 dark:bg-zinc-950 dark:hover:bg-zinc-800 text-xs font-extrabold text-slate-700 dark:text-zinc-200 hover:text-[#059669] dark:hover:text-[#D4AF37] transition-colors cursor-pointer"
-                      >
-                        <ArrowLeft className="h-3.5 w-3.5 text-[#059669]" />
-                        <span>{language === 'en' ? 'View Dashboard' : 'ڈیش بورڈ دیکھیں'}</span>
-                      </button>
-                      <ChevronRight className="h-3.5 w-3.5 text-slate-400" />
-                      <button
-                        type="button"
-                        onClick={() => setActiveTab('business-operations')}
-                        className="inline-flex items-center gap-1.5 text-[#064E3B] dark:text-emerald-400 hover:underline cursor-pointer"
-                      >
-                        <Briefcase className="h-3.5 w-3.5 text-[#059669] dark:text-[#D4AF37]" />
-                        <span>{language === 'en' ? 'Business Operations' : 'کاروباری آپریشنز'}</span>
-                      </button>
-                      <ChevronRight className="h-3.5 w-3.5 text-slate-400" />
-                      <span className="px-2.5 py-0.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 text-[#064E3B] dark:text-[#D4AF37] border border-emerald-200/70 dark:border-emerald-800/60">
-                        {activeTab === 'customers'
-                          ? language === 'en'
-                            ? 'Customers'
-                            : 'گاہک کھاتے'
-                          : activeTab === 'suppliers'
-                          ? language === 'en'
-                            ? 'Suppliers'
-                            : 'سپلائرز'
-                          : activeTab === 'invoices'
-                          ? language === 'en'
-                            ? 'Invoices'
-                            : 'انوائسز / بلز'
-                          : language === 'en'
-                          ? 'Inventory'
-                          : 'اسٹاک / انوینٹری'}
-                      </span>
-                    </div>
-
-                    <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0">
-                      {(
-                        [
-                          { id: 'customers' as AppTab, label: language === 'en' ? 'Customers' : 'گاہک', icon: Users },
-                          { id: 'suppliers' as AppTab, label: language === 'en' ? 'Suppliers' : 'سپلائرز', icon: Truck },
-                          { id: 'invoices' as AppTab, label: language === 'en' ? 'Invoices' : 'انوائسز', icon: FileText },
-                          { id: 'inventory' as AppTab, label: language === 'en' ? 'Inventory' : 'اسٹاک', icon: Package }
-                        ] as const
-                      ).map((mod) => {
-                        const ModIcon = mod.icon;
-                        const isActiveMod = activeTab === mod.id;
-                        return (
-                          <button
-                            key={mod.id}
-                            type="button"
-                            onClick={() => {
-                              setActiveTab(mod.id);
-                              setSearchTerm('');
-                              setFilterOption('all');
-                              if (mod.id === 'customers') {
-                                setSelectedCustomerId(null);
-                              }
-                            }}
-                            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-extrabold transition-all cursor-pointer whitespace-nowrap ${
-                              isActiveMod
-                                ? 'bg-meezan-btn text-white shadow-2xs'
-                                : 'bg-slate-50 dark:bg-zinc-950 text-slate-600 dark:text-zinc-400 hover:bg-emerald-50/60 dark:hover:bg-zinc-800 border border-slate-200/70 dark:border-zinc-800'
-                            }`}
-                          >
-                            <ModIcon className={`h-3.5 w-3.5 ${isActiveMod ? 'text-[#D4AF37]' : 'text-[#059669]'}`} />
-                            <span>{mod.label}</span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                </div>
-              )}
-
-            {/* Mobile Slide-Over Navigation Drawer (< md) */}
-            <AnimatePresence>
-              {isMobileMenuOpen && (
-                <div className="md:hidden fixed inset-0 z-50 flex">
-                  <motion.div
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    exit={{ opacity: 0 }}
-                    className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs"
-                    onClick={() => setIsMobileMenuOpen(false)}
-                  />
-                  <motion.div
-                    initial={{ x: language === 'ur' ? 280 : -280 }}
-                    animate={{ x: 0 }}
-                    exit={{ x: language === 'ur' ? 280 : -280 }}
-                    transition={{ type: 'spring', stiffness: 320, damping: 32 }}
-                    className="relative z-10 w-72 max-w-[85vw] bg-white dark:bg-zinc-900 h-full shadow-2xl border-r border-slate-200 dark:border-zinc-800 flex flex-col justify-between p-4 overflow-y-auto"
-                  >
-                    <div className="space-y-4">
-                      {/* Drawer Header */}
-                      <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-zinc-800">
-                        <div className="flex items-center gap-2.5 min-w-0">
-                          <MeezanFlowLogo size={34} />
-                          <div className="min-w-0">
-                            <p className="text-sm font-black text-slate-900 dark:text-white truncate">{BRAND.name}</p>
-                            <p className="text-[10px] text-slate-400 truncate">{BRAND.tagline}</p>
-                          </div>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => setIsMobileMenuOpen(false)}
-                          className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-zinc-200 cursor-pointer"
-                        >
-                          <X className="h-5 w-5" />
-                        </button>
-                      </div>
-
-                      {/* Signed-In User Card */}
-                      <div className="p-3.5 rounded-xl bg-emerald-50/60 dark:bg-zinc-950 border border-emerald-200/70 dark:border-zinc-800">
-                        <p className="text-xs font-extrabold text-slate-900 dark:text-white truncate">{user.name}</p>
-                        <p className="text-[11px] text-slate-500 dark:text-zinc-400 truncate mt-0.5">{user.businessName}</p>
-                        <span className="inline-block mt-1.5 text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-meezan-header text-[#D4AF37] capitalize">
-                          {t[user.role.toLowerCase() as 'owner' | 'manager' | 'employee']}
-                        </span>
-                      </div>
-
-                      {/* Navigation Links */}
-                      <div className="space-y-1">
-                        {[
-                          { id: 'dashboard', name: language === 'en' ? 'Dashboard' : 'ڈیش بورڈ', icon: TrendingUp },
-                          {
-                            id: 'business-operations',
-                            name: language === 'en' ? 'Business Operations' : 'کاروباری آپریشنز',
-                            icon: Briefcase,
-                            children: [
-                              { id: 'customers' as AppTab, name: language === 'en' ? 'Customers' : 'گاہک کھاتے', icon: Users },
-                              { id: 'suppliers' as AppTab, name: language === 'en' ? 'Suppliers' : 'سپلائرز', icon: Truck },
-                              { id: 'invoices' as AppTab, name: language === 'en' ? 'Invoices' : 'انوائسز / بلز', icon: FileText },
-                              { id: 'inventory' as AppTab, name: language === 'en' ? 'Inventory' : 'اسٹاک / انوینٹری', icon: Package }
-                            ]
-                          },
-                          { id: 'cashbook', name: language === 'en' ? 'Payments / Transactions' : 'ادائیگیاں اور لین دین', icon: Wallet },
-                          { id: 'settings', name: language === 'en' ? 'Settings' : 'ترتیبات', icon: Settings }
-                        ].map((item) => {
-                          const IconComponent = item.icon;
-
-                          if ('children' in item && item.children) {
-                            const isParentSelected = activeTab === 'business-operations';
-                            const isChildActive =
-                              activeTab === 'customers' ||
-                              activeTab === 'suppliers' ||
-                              activeTab === 'invoices' ||
-                              activeTab === 'inventory';
-                            const isExpanded = isInvMenuOpen || isParentSelected || isChildActive;
-
-                            return (
-                              <div key={`drawer-${item.id}`} className="space-y-1">
-                                <div
-                                  className={`flex items-center justify-between gap-2 px-3.5 py-2.5 text-xs font-extrabold rounded-xl w-full text-left transition-all ${
-                                    isParentSelected
-                                      ? 'bg-meezan-btn text-white shadow-xs'
-                                      : isChildActive
-                                      ? 'bg-emerald-50/90 dark:bg-emerald-950/40 text-[#064E3B] dark:text-emerald-300 border border-emerald-200/70 dark:border-emerald-800/50'
-                                      : 'text-slate-600 dark:text-zinc-400 hover:bg-emerald-50/60 dark:hover:bg-zinc-800'
-                                  }`}
-                                >
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      setActiveTab('business-operations');
-                                      setIsInvMenuOpen(true);
-                                      setSelectedCustomerId(null);
-                                      setSearchTerm('');
-                                      setFilterOption('all');
-                                      setIsMobileMenuOpen(false);
-                                    }}
-                                    className="flex items-center gap-3 min-w-0 flex-1 text-left cursor-pointer"
-                                  >
-                                    <IconComponent
-                                      className={`h-4 w-4 shrink-0 ${
-                                        isParentSelected ? 'text-[#D4AF37]' : 'text-[#059669]'
-                                      }`}
-                                    />
-                                    <span className="truncate">{item.name}</span>
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      setIsInvMenuOpen((prev) => !prev);
-                                    }}
-                                    aria-label="Toggle Business Operations submenu"
-                                    className="flex items-center gap-1.5 shrink-0 p-0.5 cursor-pointer"
-                                  >
-                                    {lowStockItems.length > 0 && (
-                                      <span className="bg-red-500 text-white font-mono text-[10px] font-bold px-1.5 py-0.5 rounded-full">
-                                        {lowStockItems.length}
-                                      </span>
-                                    )}
-                                    <ChevronDown
-                                      className={`h-4 w-4 transition-transform duration-200 ${
-                                        isExpanded
-                                          ? isParentSelected
-                                            ? 'rotate-180 text-[#D4AF37]'
-                                            : 'rotate-180 text-[#059669]'
-                                          : isParentSelected
-                                          ? 'text-white/80'
-                                          : 'text-slate-400'
-                                      }`}
-                                    />
-                                  </button>
-                                </div>
-
-                                <AnimatePresence initial={false}>
-                                  {isExpanded && (
-                                    <motion.div
-                                      initial={{ height: 0, opacity: 0 }}
-                                      animate={{ height: 'auto', opacity: 1 }}
-                                      exit={{ height: 0, opacity: 0 }}
-                                      transition={{ duration: 0.2 }}
-                                      className="overflow-hidden ltr:pl-4 rtl:pr-4 space-y-1"
-                                    >
-                                      <div className="ltr:border-l-2 rtl:border-r-2 border-emerald-200/70 dark:border-zinc-800 ltr:pl-2.5 rtl:pr-2.5 space-y-1 py-0.5">
-                                        {item.children.map((sub) => {
-                                          const SubIcon = sub.icon;
-                                          const isSubSelected = activeTab === sub.id;
-                                          return (
-                                            <button
-                                              key={`drawer-sub-${sub.id}`}
-                                              type="button"
-                                              onClick={() => {
-                                                setActiveTab(sub.id);
-                                                setIsInvMenuOpen(true);
-                                                if (sub.id === 'customers') {
-                                                  setSelectedCustomerId(null);
-                                                }
-                                                setSearchTerm('');
-                                                setFilterOption('all');
-                                                setIsMobileMenuOpen(false);
-                                              }}
-                                              className={`flex items-center gap-2.5 px-3 py-2 text-xs font-extrabold rounded-xl w-full text-left transition-all cursor-pointer ${
-                                                isSubSelected
-                                                  ? 'bg-meezan-btn text-white shadow-xs'
-                                                  : 'text-slate-600 dark:text-zinc-400 hover:bg-emerald-50/60 dark:hover:bg-zinc-800'
-                                              }`}
-                                            >
-                                              <SubIcon
-                                                className={`h-3.5 w-3.5 shrink-0 ${
-                                                  isSubSelected ? 'text-[#D4AF37]' : 'text-[#059669]'
-                                                }`}
-                                              />
-                                              <span className="truncate">{sub.name}</span>
-                                              {sub.id === 'inventory' && lowStockItems.length > 0 && (
-                                                <span className="rtl:mr-auto ltr:ml-auto bg-red-500 text-white font-mono text-[10px] font-bold px-1.5 py-0.5 rounded-full">
-                                                  {lowStockItems.length}
-                                                </span>
-                                              )}
-                                            </button>
-                                          );
-                                        })}
-                                      </div>
-                                    </motion.div>
-                                  )}
-                                </AnimatePresence>
-                              </div>
-                            );
-                          }
-
-                          const isSelected = activeTab === item.id;
-                          return (
-                            <button
-                              key={`drawer-${item.id}`}
-                              type="button"
-                              onClick={() => {
-                                setActiveTab(item.id as AppTab);
-                                setSearchTerm('');
-                                setFilterOption('all');
-                                setIsMobileMenuOpen(false);
-                              }}
-                              className={`flex items-center gap-3 px-3.5 py-2.5 text-xs font-extrabold rounded-xl w-full text-left transition-all cursor-pointer ${
-                                isSelected
-                                  ? 'bg-meezan-btn text-white shadow-xs'
-                                  : 'text-slate-600 dark:text-zinc-400 hover:bg-emerald-50/60 dark:hover:bg-zinc-800'
-                              }`}
-                            >
-                              <IconComponent className={`h-4 w-4 shrink-0 ${isSelected ? 'text-[#D4AF37]' : 'text-[#059669]'}`} />
-                              <span className="truncate">{item.name}</span>
-                            </button>
-                          );
-                        })}
-                      </div>
-
-                      {user.role === 'Owner' && (
-                        <div className="pt-2 border-t border-slate-100 dark:border-zinc-800">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setIsMobileMenuOpen(false);
-                              setActiveModal('backups');
-                            }}
-                            className="w-full flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl border border-dashed border-emerald-500/40 text-slate-700 dark:text-zinc-300 hover:border-[#059669] text-xs font-bold cursor-pointer"
-                          >
-                            <Database className="h-3.5 w-3.5 text-[#059669]" />
-                            <span>{language === 'en' ? 'Backups & Recovery Hub' : 'بیک اپ اور بحالی مرکز'}</span>
-                          </button>
-                        </div>
-                      )}
-                    </div>
-
-                    {/* Drawer Footer Controls */}
-                    <div className="pt-4 border-t border-slate-100 dark:border-zinc-800 space-y-2.5">
-                      <div className="flex items-center justify-between">
-                        <span className="text-xs font-medium text-slate-500 dark:text-zinc-400">
-                          {language === 'en' ? 'Language' : 'زبان'}
-                        </span>
-                        <LanguageToggle language={language} setLanguage={setLanguage} />
-                      </div>
-
-                      {(showInstallBtn || (!isInStandaloneMode && (typeof window !== 'undefined' && /iPad|iPhone|iPod/.test(window.navigator.userAgent) && !(window as any).MSStream))) && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setIsMobileMenuOpen(false);
-                            handleInstallClick();
-                          }}
-                          className="w-full flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-emerald-500/30 bg-emerald-50/60 text-[#064E3B] text-xs font-bold cursor-pointer"
-                        >
-                          <Download className="h-3.5 w-3.5" />
-                          <span>{t.installApp}</span>
-                        </button>
-                      )}
-
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setIsMobileMenuOpen(false);
-                          handleLogout();
-                        }}
-                        className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl border border-red-200 dark:border-red-950 bg-red-50/60 dark:bg-red-950/20 text-red-600 dark:text-red-400 text-xs font-bold cursor-pointer"
-                      >
-                        <LogOut className="h-3.5 w-3.5" />
-                        <span>{t.logout}</span>
-                      </button>
-                    </div>
-                  </motion.div>
-                </div>
-              )}
-            </AnimatePresence>
-
-      {/* Main Grid Wrapper */}
-      <div className="max-w-7xl mx-auto w-full px-3 sm:px-6 py-3 pb-24 md:py-5 md:pb-8 flex-1 flex flex-col md:flex-row gap-4 lg:gap-6 min-w-0">
-
-        {/* Sidebar Nav Links (Collapsible on Tablet & Desktop) */}
-        <nav
-          className={`hidden md:flex shrink-0 flex-col gap-1 transition-all duration-200 ${
-            isSidebarCollapsed ? 'w-20' : 'md:w-56 lg:w-64'
-          }`}
-        >
-          <div className="flex items-center justify-between px-2 mb-1.5">
-            {!isSidebarCollapsed && (
-              <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 dark:text-zinc-500">
-                {language === 'en' ? 'MAIN NAVIGATION' : 'مین مینو'}
-              </span>
-            )}
-            <button
-              type="button"
-              onClick={() => setIsSidebarCollapsed((prev) => !prev)}
-              title={isSidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-              className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-zinc-200 hover:bg-slate-200/60 dark:hover:bg-zinc-800 transition-colors cursor-pointer ml-auto"
-            >
-              {isSidebarCollapsed ? (
-                <PanelLeftOpen className="h-4 w-4" />
-              ) : (
-                <PanelLeftClose className="h-4 w-4" />
-              )}
-            </button>
-          </div>
-
-          {[
-            { id: 'dashboard', name: language === 'en' ? 'Dashboard' : 'ڈیش بورڈ', icon: TrendingUp },
-            {
-              id: 'business-operations',
-              name: language === 'en' ? 'Business Operations' : 'کاروباری آپریشنز',
-              icon: Briefcase,
-              children: [
-                { id: 'customers' as AppTab, name: language === 'en' ? 'Customers' : 'گاہک کھاتے', icon: Users },
-                { id: 'suppliers' as AppTab, name: language === 'en' ? 'Suppliers' : 'سپلائرز', icon: Truck },
-                { id: 'invoices' as AppTab, name: language === 'en' ? 'Invoices' : 'انوائسز / بلز', icon: FileText },
-                { id: 'inventory' as AppTab, name: language === 'en' ? 'Inventory' : 'اسٹاک / انوینٹری', icon: Package }
-              ]
-            },
-            { id: 'cashbook', name: language === 'en' ? 'Payments / Transactions' : 'ادائیگیاں اور لین دین', icon: Wallet },
-            { id: 'settings', name: language === 'en' ? 'Settings' : 'ترتیبات', icon: Settings }
-          ].map((item) => {
-            const IconComponent = item.icon;
-
-            if ('children' in item && item.children) {
-              const isParentSelected = activeTab === 'business-operations';
-              const isChildActive =
-                activeTab === 'customers' ||
-                activeTab === 'suppliers' ||
-                activeTab === 'invoices' ||
-                activeTab === 'inventory';
-              const isExpanded = isInvMenuOpen || isParentSelected || isChildActive;
-
-              return (
-                <div key={item.id} className="space-y-1">
-                  <div
-                    className={`relative flex items-center ${
-                      isSidebarCollapsed ? 'justify-center px-2 py-2.5' : 'justify-between gap-2 px-4 py-2.5'
-                    } text-xs lg:text-sm font-extrabold rounded-xl w-full text-left transition-all ${
-                      isParentSelected
-                        ? 'bg-meezan-btn text-white shadow-sm'
-                        : isChildActive
-                        ? 'bg-emerald-50/90 dark:bg-emerald-950/40 text-[#064E3B] dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800/60 shadow-2xs'
-                        : 'text-slate-700 dark:text-zinc-400 hover:text-[#064E3B] dark:hover:text-emerald-400 hover:bg-white dark:hover:bg-zinc-900 border border-transparent'
-                    }`}
-                  >
-                    <button
-                      type="button"
-                      title={item.name}
-                      onClick={() => {
-                        setActiveTab('business-operations');
-                        setIsInvMenuOpen(true);
-                        setSelectedCustomerId(null);
-                        setSearchTerm('');
-                        setFilterOption('all');
-                      }}
-                      className="flex items-center gap-3 min-w-0 flex-1 text-left cursor-pointer"
-                    >
-                      <IconComponent
-                        className={`h-[18px] w-[18px] shrink-0 ${
-                          isParentSelected ? 'text-[#D4AF37]' : 'text-[#059669]'
-                        }`}
-                      />
-                      {!isSidebarCollapsed && <span className="truncate">{item.name}</span>}
-                    </button>
-
-                    {!isSidebarCollapsed ? (
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setIsInvMenuOpen((prev) => !prev);
-                        }}
-                        aria-label="Toggle Business Operations submenu"
-                        className="flex items-center gap-1.5 shrink-0 p-0.5 cursor-pointer"
-                      >
-                        {lowStockItems.length > 0 && (
-                          <span className="bg-red-500 text-white font-mono text-[10px] font-bold px-1.5 py-0.5 rounded-full">
-                            {lowStockItems.length}
-                          </span>
-                        )}
-                        <ChevronDown
-                          className={`h-4 w-4 transition-transform duration-200 ${
-                            isExpanded
-                              ? isParentSelected
-                                ? 'rotate-180 text-[#D4AF37]'
-                                : 'rotate-180 text-[#059669]'
-                              : isParentSelected
-                              ? 'text-white/80'
-                              : 'text-slate-400'
-                          }`}
-                        />
-                      </button>
-                    ) : (
-                      lowStockItems.length > 0 && (
-                        <span className="absolute top-1.5 right-1.5 bg-red-500 text-white font-mono text-[10px] font-bold px-1.5 py-0.5 rounded-full">
-                          {lowStockItems.length}
-                        </span>
-                      )
-                    )}
-                  </div>
-
-                  <AnimatePresence initial={false}>
-                    {isExpanded && (
-                      <motion.div
-                        initial={{ height: 0, opacity: 0 }}
-                        animate={{ height: 'auto', opacity: 1 }}
-                        exit={{ height: 0, opacity: 0 }}
-                        transition={{ duration: 0.2 }}
-                        className={`overflow-hidden ${
-                          isSidebarCollapsed ? 'space-y-1 pt-0.5' : 'ltr:pl-4 rtl:pr-4 space-y-1'
-                        }`}
-                      >
-                        <div
-                          className={
-                            isSidebarCollapsed
-                              ? 'space-y-1'
-                              : 'ltr:border-l-2 rtl:border-r-2 border-emerald-200/70 dark:border-zinc-800 ltr:pl-2.5 rtl:pr-2.5 space-y-1 py-0.5'
-                          }
-                        >
-                          {item.children.map((sub) => {
-                            const SubIcon = sub.icon;
-                            const isSubSelected = activeTab === sub.id;
-                            return (
-                              <motion.button
-                                whileHover={{ x: isSidebarCollapsed ? 0 : 2 }}
-                                whileTap={{ scale: 0.98 }}
-                                key={sub.id}
-                                type="button"
-                                title={sub.name}
-                                onClick={() => {
-                                  setActiveTab(sub.id);
-                                  setIsInvMenuOpen(true);
-                                  if (sub.id === 'customers') {
-                                    setSelectedCustomerId(null);
-                                  }
-                                  setSearchTerm('');
-                                  setFilterOption('all');
-                                }}
-                                className={`relative flex items-center ${
-                                  isSidebarCollapsed
-                                    ? 'justify-center px-2 py-2'
-                                    : 'gap-2.5 px-3.5 py-2'
-                                } text-xs font-extrabold rounded-xl w-full text-left transition-all cursor-pointer ${
-                                  isSubSelected
-                                    ? 'bg-meezan-btn text-white shadow-sm'
-                                    : 'text-slate-600 dark:text-zinc-400 hover:text-[#064E3B] dark:hover:text-emerald-400 hover:bg-white dark:hover:bg-zinc-900 border border-transparent'
-                                }`}
-                              >
-                                <SubIcon
-                                  className={`h-4 w-4 shrink-0 ${
-                                    isSubSelected ? 'text-[#D4AF37]' : 'text-[#059669]'
-                                  }`}
-                                />
-                                {!isSidebarCollapsed && <span className="truncate">{sub.name}</span>}
-                                {sub.id === 'inventory' && lowStockItems.length > 0 && (
-                                  <span
-                                    className={`${
-                                      isSidebarCollapsed
-                                        ? 'absolute top-1 right-1'
-                                        : 'rtl:mr-auto ltr:ml-auto'
-                                    } bg-red-500 text-white font-mono text-[10px] font-bold px-1.5 py-0.5 rounded-full`}
-                                  >
-                                    {lowStockItems.length}
-                                  </span>
-                                )}
-                              </motion.button>
-                            );
-                          })}
-                        </div>
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
-                </div>
-              );
-            }
-
-            const isSelected = activeTab === item.id;
-            return (
-              <motion.button
-                whileHover={{ x: isSidebarCollapsed ? 0 : 2 }}
-                whileTap={{ scale: 0.98 }}
-                key={item.id}
-                title={item.name}
-                onClick={() => {
-                  setActiveTab(item.id as AppTab);
-                  setSearchTerm('');
-                  setFilterOption('all');
-                }}
-                className={`relative flex items-center ${
-                  isSidebarCollapsed ? 'justify-center px-2 py-2.5' : 'gap-3 px-4 py-2.5'
-                } text-xs lg:text-sm font-extrabold rounded-xl w-full text-left transition-all cursor-pointer ${
-                  isSelected 
-                    ? 'bg-meezan-btn text-white shadow-sm' 
-                    : 'text-slate-700 dark:text-zinc-400 hover:text-[#064E3B] dark:hover:text-emerald-400 hover:bg-white dark:hover:bg-zinc-900 border border-transparent'
-                }`}
-              >
-                <IconComponent className={`h-[18px] w-[18px] shrink-0 ${isSelected ? 'text-[#D4AF37]' : 'text-[#059669]'}`} />
-                {!isSidebarCollapsed && (
-                  <span className="truncate">{item.name}</span>
-                )}
-              </motion.button>
-            );
-          })}
-
-          <div className="mt-4 border-t border-slate-200/70 dark:border-zinc-800 pt-4 space-y-2">
-            {user.role === 'Owner' && (
-              <button
-                type="button"
-                id="backups-hub-btn"
-                title={language === 'en' ? 'Backups & Recovery Hub' : 'بیک اپ اور بحالی مرکز'}
-                onClick={() => setActiveModal('backups')}
-                className={`w-full flex items-center justify-center gap-2 ${
-                  isSidebarCollapsed ? 'p-2.5' : 'px-3.5 py-2.5'
-                } rounded-xl border border-dashed border-emerald-500/40 hover:border-[#059669] text-slate-700 dark:border-zinc-700 dark:text-zinc-300 bg-white dark:bg-zinc-900/50 transition-all text-xs font-extrabold cursor-pointer shadow-2xs`}
-              >
-                <Database className="h-4 w-4 text-[#059669] shrink-0" />
-                {!isSidebarCollapsed && (
-                  <span className="truncate">{language === 'en' ? 'Backups & Recovery' : 'بیک اپ اور بحالی'}</span>
-                )}
-              </button>
             )}
 
-            <button
-              type="button"
-              onClick={handleLogout}
-              title={t.logout}
-              className={`w-full flex items-center ${
-                isSidebarCollapsed ? 'justify-center p-2.5' : 'gap-3 px-4 py-2.5'
-              } rounded-xl text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-colors text-xs lg:text-sm font-extrabold cursor-pointer`}
-            >
-              <LogOut className="h-[18px] w-[18px] shrink-0" />
-              {!isSidebarCollapsed && (
-                <span className="truncate">{t.logout}</span>
-              )}
-            </button>
-          </div>
-        </nav>
-
-        {/* Dynamic Display Area */}
-        <main className="flex-1 min-w-0" id="main-content-window">
-          {globalError && (
-            <div className="mb-5 bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900 p-3.5 sm:p-4 rounded-xl flex items-center gap-3 text-amber-800 dark:text-amber-400 text-xs">
-              <AlertTriangle className="h-5 w-5 shrink-0" />
-              <div className="break-words">{globalError}</div>
-            </div>
-          )}
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={activeTab}
+                initial={prefersReducedMotion ? false : { opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={prefersReducedMotion ? undefined : { opacity: 0, y: -6 }}
+                transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+              >
 
           {/* 1. DASHBOARD / BUSINESS MANAGEMENT COMMAND CENTER */}
           {activeTab === 'dashboard' && (
@@ -2788,7 +2028,6 @@ export default function App() {
               isSyncing={isSyncing}
               lastSync={lastSync}
               hideBalance={hideBalance}
-              setHideBalance={setHideBalance}
               onNavigateTab={(targetTab) => {
                 setActiveTab(targetTab);
                 setSearchTerm('');
@@ -2817,314 +2056,183 @@ export default function App() {
                 setActiveModal('transaction');
               }}
               onOpenCustomerReport={(customer) => setDashboardReportCustomer(customer)}
-              onRefresh={fetchAllData}
-              onLogout={handleLogout}
               getSingleSmsLink={getSingleSmsLink}
               getWhatsAppLink={getWhatsAppLink}
-              t={t}
             />
           )}
 
-          {/* 1B. DEDICATED BUSINESS OPERATIONS PAGE (4 Separate Cards: Customers, Suppliers, Invoices, Inventory) */}
-          {activeTab === 'business-operations' && (
-            <motion.div
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.25 }}
-              className="space-y-6 pb-8"
-            >
-              {/* Business Operations Header Card */}
-              <div className="bg-white dark:bg-zinc-900 rounded-2xl p-5 sm:p-6 border border-slate-200/90 dark:border-zinc-800 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div className="flex items-start sm:items-center gap-4 min-w-0">
-                  <div className="h-12 w-12 sm:h-14 sm:w-14 rounded-2xl bg-meezan-header text-[#D4AF37] flex items-center justify-center shrink-0 shadow-xs">
-                    <Briefcase className="h-6 w-6 sm:h-7 sm:w-7" />
-                  </div>
-                  <div className="min-w-0 space-y-1">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <h2 className="text-lg sm:text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight">
-                        {language === 'en' ? 'Business Operations' : 'کاروباری آپریشنز'}
-                      </h2>
-                      <span className="text-xs font-bold px-2.5 py-0.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 text-[#064E3B] dark:text-[#D4AF37] border border-emerald-200/80 dark:border-emerald-800/60">
-                        {user.businessName}
-                      </span>
-                    </div>
-                    <p className="text-xs sm:text-sm text-slate-500 dark:text-zinc-400 font-medium">
-                      {language === 'en'
-                        ? 'Select a module below to manage Customers, Suppliers, Invoices, or Inventory.'
-                        : 'گاہک کھاتے، سپلائرز، انوائسز یا اسٹاک منظم کرنے کے لیے نیچے مطلوبہ شعبہ منتخب کریں۔'}
-                    </p>
-                  </div>
+          {/* 1B. INTELLIGENCE TAB */}
+          {activeTab === 'intelligence' && (
+            <div className="space-y-6">
+              <div className="flex items-center justify-between gap-3 flex-wrap">
+                <div>
+                  <h1 className="text-[26px] sm:text-[30px] leading-[1.25] font-bold tracking-[-0.02em] text-[var(--ink)]">
+                    {language === 'en' ? 'Intelligence' : 'مالیاتی ذہانت'}
+                  </h1>
+                  <p className="text-[16px] text-[var(--mute)] mt-1">
+                    {language === 'en'
+                      ? 'Key signals worth your attention today.'
+                      : 'آج کے اہم مالیاتی اشارے اور تجاویز۔'}
+                  </p>
                 </div>
+              </div>
 
+              <FinancialInsights
+                language={language}
+                stats={stats}
+                customers={customers}
+                suppliers={suppliers}
+                transactions={transactions}
+                cashbook={cashbook}
+                inventory={inventory}
+                hideBalance={hideBalance}
+                onNavigateReceivables={() => setActiveTab('receivables')}
+                onNavigatePayables={() => setActiveTab('payables')}
+                onNavigateInventory={() => setActiveTab('inventory')}
+                onOpenRecordPayment={(customer) => {
+                  if (customer) {
+                    setTxCustId(customer.id);
+                    setTxAmount(String(customer.balance));
+                  }
+                  setTxType('debit');
+                  setTxDesc(language === 'en' ? 'Payment received' : 'ادائیگی وصول');
+                  setActiveModal('transaction');
+                }}
+              />
+
+              {user.role !== 'Employee' && (
+                <DashboardCharts
+                  analytics={analytics}
+                  lang={language}
+                  transactions={transactions}
+                  cashbook={cashbook}
+                  invoices={invoices}
+                  customers={customers}
+                  inventory={inventory}
+                  range={intelligenceRange}
+                  onRangeChange={setIntelligenceRange}
+                  hideBalance={hideBalance}
+                  showTimeFilterBar={true}
+                />
+              )}
+            </div>
+          )}
+
+          {/* 1C. REPORTS & OPERATIONS TAB */}
+          {activeTab === 'business-operations' && (
+            <div className="space-y-6">
+              <div className="flex items-center justify-between gap-3 flex-wrap">
+                <div>
+                  <h1 className="text-[26px] sm:text-[30px] leading-[1.25] font-bold tracking-[-0.02em] text-[var(--ink)]">
+                    {language === 'en' ? 'Reports' : 'رپورٹس'}
+                  </h1>
+                  <p className="text-[16px] text-[var(--mute)] mt-1">
+                    {language === 'en'
+                      ? 'Monthly performance and business modules in plain numbers.'
+                      : 'ماہانہ کارکردگی اور کاروباری کھاتوں کا خلاصہ۔'}
+                  </p>
+                </div>
                 <button
                   type="button"
-                  onClick={() => setActiveTab('dashboard')}
-                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 hover:bg-slate-100 dark:bg-zinc-950 dark:hover:bg-zinc-800 text-xs font-extrabold text-slate-700 dark:text-zinc-200 transition-colors cursor-pointer self-start sm:self-center shrink-0"
+                  onClick={() => handleDownloadLocalExcel('complete')}
+                  className="px-5 py-3 rounded-[12px] bg-[var(--gold)] text-[var(--gi)] font-semibold text-[15.5px] cursor-pointer hover:brightness-105 transition-all"
                 >
-                  <ArrowLeft className="h-4 w-4 text-[#059669]" />
-                  <span>{language === 'en' ? 'View Dashboard' : 'ڈیش بورڈ دیکھیں'}</span>
+                  {language === 'en' ? 'Download Excel Report' : 'ایکسل رپورٹ ڈاؤن لوڈ'}
                 </button>
               </div>
 
-              {/* 4 Separate Business Operations Cards Grid: 1. Customers, 2. Suppliers, 3. Invoices, 4. Inventory */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                {/* 1. Customers Card */}
-                <motion.div
-                  whileHover={{ y: -3 }}
-                  whileTap={{ scale: 0.99 }}
-                  onClick={() => {
-                    setSelectedCustomerId(null);
-                    setSearchTerm('');
-                    setFilterOption('all');
-                    setActiveTab('customers');
-                  }}
-                  className="bg-white dark:bg-zinc-900 rounded-2xl p-6 border border-slate-200/90 dark:border-zinc-800 hover:border-[#059669]/60 dark:hover:border-[#D4AF37]/50 shadow-2xs hover:shadow-md transition-all cursor-pointer flex flex-col justify-between group"
-                >
-                  <div className="space-y-4">
-                    <div className="flex items-center justify-between gap-3">
-                      <div className="h-12 w-12 rounded-2xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200/80 dark:border-emerald-800/60 group-hover:bg-[#064E3B] text-[#059669] dark:text-emerald-400 group-hover:text-[#D4AF37] flex items-center justify-center transition-colors shrink-0">
-                        <Users className="h-6 w-6" />
-                      </div>
-                      <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-50 dark:bg-zinc-800 text-[#064E3B] dark:text-emerald-300 border border-emerald-200/60 dark:border-zinc-700">
-                        {customers.length} {language === 'en' ? 'Accounts' : 'کھاتے'}
-                      </span>
-                    </div>
-
-                    <div className="space-y-1.5">
-                      <h3 className="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white tracking-tight flex items-center gap-2">
-                        <span>{language === 'en' ? 'Customers' : 'گاہک کھاتے (Customers)'}</span>
-                      </h3>
-                      <p className="text-xs sm:text-sm text-slate-600 dark:text-zinc-400 leading-relaxed">
-                        {language === 'en'
-                          ? 'Manage customer credit folders, record Udhaar & payments, and share WhatsApp/PDF ledger statements.'
-                          : 'گاہکوں کے ادھار کھاتے، نقد وصولیاں اور واٹس ایپ پی ڈی ایف اسٹیٹمنٹس منظم کریں۔'}
-                      </p>
-                    </div>
-
-                    <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-zinc-950 border border-slate-200/70 dark:border-zinc-800 flex items-center justify-between text-xs">
-                      <span className="font-bold text-slate-500 dark:text-zinc-400">
-                        {language === 'en' ? 'Total Receivables (You will get)' : 'کل واجب الوصول (آپ نے لینے ہیں)'}
-                      </span>
-                      <span className="font-mono font-black text-receivable-maroon dark:text-amber-400 text-sm">
-                        {hideBalance ? 'Rs ••••' : `Rs ${(stats?.receivables || 0).toLocaleString()}`}
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="pt-5 mt-5 border-t border-slate-100 dark:border-zinc-800 flex items-center justify-between gap-2">
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setActiveModal('customer');
-                      }}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-[#064E3B] dark:text-emerald-300 text-xs font-extrabold transition-colors cursor-pointer"
-                    >
-                      <Plus className="h-3.5 w-3.5" />
-                      <span>{language === 'en' ? 'Add Customer' : 'نیا گاہک'}</span>
-                    </button>
-
-                    <span className="inline-flex items-center gap-1 text-xs font-extrabold text-[#059669] dark:text-[#D4AF37] group-hover:translate-x-0.5 transition-transform">
-                      <span>{language === 'en' ? 'Open Customers' : 'گاہک کھاتے کھولیں'}</span>
-                      <ChevronRight className="h-4 w-4" />
-                    </span>
-                  </div>
-                </motion.div>
-
-                {/* 2. Suppliers Card */}
-                <motion.div
-                  whileHover={{ y: -3 }}
-                  whileTap={{ scale: 0.99 }}
-                  onClick={() => {
-                    setSearchTerm('');
-                    setFilterOption('all');
-                    setActiveTab('suppliers');
-                  }}
-                  className="bg-white dark:bg-zinc-900 rounded-2xl p-6 border border-slate-200/90 dark:border-zinc-800 hover:border-[#059669]/60 dark:hover:border-[#D4AF37]/50 shadow-2xs hover:shadow-md transition-all cursor-pointer flex flex-col justify-between group"
-                >
-                  <div className="space-y-4">
-                    <div className="flex items-center justify-between gap-3">
-                      <div className="h-12 w-12 rounded-2xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200/80 dark:border-emerald-800/60 group-hover:bg-[#064E3B] text-[#059669] dark:text-emerald-400 group-hover:text-[#D4AF37] flex items-center justify-center transition-colors shrink-0">
-                        <Truck className="h-6 w-6" />
-                      </div>
-                      <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-50 dark:bg-zinc-800 text-[#064E3B] dark:text-emerald-300 border border-emerald-200/60 dark:border-zinc-700">
-                        {suppliers.length} {language === 'en' ? 'Suppliers' : 'سپلائرز'}
-                      </span>
-                    </div>
-
-                    <div className="space-y-1.5">
-                      <h3 className="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white tracking-tight flex items-center gap-2">
-                        <span>{language === 'en' ? 'Suppliers' : 'سپلائرز (Suppliers)'}</span>
-                      </h3>
-                      <p className="text-xs sm:text-sm text-slate-600 dark:text-zinc-400 leading-relaxed">
-                        {language === 'en'
-                          ? 'Maintain wholesale vendor directories, track supplier payables, and manage stock purchase balances.'
-                          : 'ہول سیل سپلائرز کا ریکارڈ رکھیں اور واجب الادا رقوم و بلز کی تفصیلات منظم کریں۔'}
-                      </p>
-                    </div>
-
-                    <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-zinc-950 border border-slate-200/70 dark:border-zinc-800 flex items-center justify-between text-xs">
-                      <span className="font-bold text-slate-500 dark:text-zinc-400">
-                        {language === 'en' ? 'Total Payables (You will give)' : 'کل واجب الادا (آپ نے دینے ہیں)'}
-                      </span>
-                      <span className="font-mono font-black text-payable-green dark:text-emerald-400 text-sm">
-                        {hideBalance ? 'Rs ••••' : `Rs ${(stats?.payables || 0).toLocaleString()}`}
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="pt-5 mt-5 border-t border-slate-100 dark:border-zinc-800 flex items-center justify-between gap-2">
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setActiveModal('supplier');
-                      }}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-[#064E3B] dark:text-emerald-300 text-xs font-extrabold transition-colors cursor-pointer"
-                    >
-                      <Plus className="h-3.5 w-3.5" />
-                      <span>{language === 'en' ? 'Add Supplier' : 'نیا سپلائر'}</span>
-                    </button>
-
-                    <span className="inline-flex items-center gap-1 text-xs font-extrabold text-[#059669] dark:text-[#D4AF37] group-hover:translate-x-0.5 transition-transform">
-                      <span>{language === 'en' ? 'Open Suppliers' : 'سپلائرز کھولیں'}</span>
-                      <ChevronRight className="h-4 w-4" />
-                    </span>
-                  </div>
-                </motion.div>
-
-                {/* 3. Invoices Card */}
-                <motion.div
-                  whileHover={{ y: -3 }}
-                  whileTap={{ scale: 0.99 }}
-                  onClick={() => {
-                    setSearchTerm('');
-                    setFilterOption('all');
-                    setActiveTab('invoices');
-                  }}
-                  className="bg-white dark:bg-zinc-900 rounded-2xl p-6 border border-slate-200/90 dark:border-zinc-800 hover:border-[#059669]/60 dark:hover:border-[#D4AF37]/50 shadow-2xs hover:shadow-md transition-all cursor-pointer flex flex-col justify-between group"
-                >
-                  <div className="space-y-4">
-                    <div className="flex items-center justify-between gap-3">
-                      <div className="h-12 w-12 rounded-2xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200/80 dark:border-emerald-800/60 group-hover:bg-[#064E3B] text-[#059669] dark:text-emerald-400 group-hover:text-[#D4AF37] flex items-center justify-center transition-colors shrink-0">
-                        <FileText className="h-6 w-6" />
-                      </div>
-                      <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-50 dark:bg-zinc-800 text-[#064E3B] dark:text-emerald-300 border border-emerald-200/60 dark:border-zinc-700">
-                        {invoices.length} {language === 'en' ? 'Invoices' : 'بلز'}
-                      </span>
-                    </div>
-
-                    <div className="space-y-1.5">
-                      <h3 className="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white tracking-tight flex items-center gap-2">
-                        <span>{language === 'en' ? 'Invoices' : 'انوائسز اور بلز (Invoices)'}</span>
-                      </h3>
-                      <p className="text-xs sm:text-sm text-slate-600 dark:text-zinc-400 leading-relaxed">
-                        {language === 'en'
-                          ? 'Create itemized sales bills, print customer receipts, and track paid or credit invoices.'
-                          : 'تفصیلی سیلز بل بنائیں، رسیدیں پرنٹ کریں اور نقد یا ادھار بلوں کا ریکارڈ رکھیں۔'}
-                      </p>
-                    </div>
-
-                    <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-zinc-950 border border-slate-200/70 dark:border-zinc-800 flex items-center justify-between text-xs">
-                      <span className="font-bold text-slate-500 dark:text-zinc-400">
-                        {language === 'en' ? 'Invoice Settlement Status' : 'بلوں کی صورتحال'}
-                      </span>
-                      <span className="font-mono font-extrabold text-slate-900 dark:text-white">
-                        {invoices.filter((i) => i.isPaid).length} {language === 'en' ? 'Paid' : 'ادا شدہ'} •{' '}
-                        {invoices.filter((i) => !i.isPaid).length} {language === 'en' ? 'Unpaid' : 'باقی'}
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="pt-5 mt-5 border-t border-slate-100 dark:border-zinc-800 flex items-center justify-between gap-2">
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setActiveModal('invoice');
-                      }}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-[#064E3B] dark:text-emerald-300 text-xs font-extrabold transition-colors cursor-pointer"
-                    >
-                      <Plus className="h-3.5 w-3.5" />
-                      <span>{language === 'en' ? 'Create Invoice' : 'نیا بل بنائیں'}</span>
-                    </button>
-
-                    <span className="inline-flex items-center gap-1 text-xs font-extrabold text-[#059669] dark:text-[#D4AF37] group-hover:translate-x-0.5 transition-transform">
-                      <span>{language === 'en' ? 'Open Invoices' : 'انوائسز کھولیں'}</span>
-                      <ChevronRight className="h-4 w-4" />
-                    </span>
-                  </div>
-                </motion.div>
-
-                {/* 4. Inventory Card */}
-                <motion.div
-                  whileHover={{ y: -3 }}
-                  whileTap={{ scale: 0.99 }}
-                  onClick={() => {
-                    setSearchTerm('');
-                    setFilterOption('all');
-                    setActiveTab('inventory');
-                  }}
-                  className="bg-white dark:bg-zinc-900 rounded-2xl p-6 border border-slate-200/90 dark:border-zinc-800 hover:border-[#059669]/60 dark:hover:border-[#D4AF37]/50 shadow-2xs hover:shadow-md transition-all cursor-pointer flex flex-col justify-between group"
-                >
-                  <div className="space-y-4">
-                    <div className="flex items-center justify-between gap-3">
-                      <div className="h-12 w-12 rounded-2xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200/80 dark:border-emerald-800/60 group-hover:bg-[#064E3B] text-[#059669] dark:text-emerald-400 group-hover:text-[#D4AF37] flex items-center justify-center transition-colors shrink-0">
-                        <Package className="h-6 w-6" />
-                      </div>
-                      <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-50 dark:bg-zinc-800 text-[#064E3B] dark:text-emerald-300 border border-emerald-200/60 dark:border-zinc-700">
-                        {inventory.length} {language === 'en' ? 'Products' : 'مصنوعات'}
-                      </span>
-                    </div>
-
-                    <div className="space-y-1.5">
-                      <h3 className="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white tracking-tight flex items-center gap-2">
-                        <span>{language === 'en' ? 'Inventory' : 'اسٹاک اور انوینٹری (Inventory)'}</span>
-                      </h3>
-                      <p className="text-xs sm:text-sm text-slate-600 dark:text-zinc-400 leading-relaxed">
-                        {language === 'en'
-                          ? 'Monitor product stock quantities, SKU unit prices, categories, and automatic low-stock alerts.'
-                          : 'دکان کا اسٹاک، قیمتیں، یونٹس اور کم ہونے والی مصنوعات کے الرٹس منظم کریں۔'}
-                      </p>
-                    </div>
-
-                    <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-zinc-950 border border-slate-200/70 dark:border-zinc-800 flex items-center justify-between text-xs">
-                      <span className="font-bold text-slate-500 dark:text-zinc-400">
-                        {language === 'en' ? 'Stock Health Status' : 'اسٹاک کی صورتحال'}
-                      </span>
-                      {lowStockItems.length > 0 ? (
-                        <span className="font-mono font-extrabold text-rose-600 dark:text-rose-400">
-                          {lowStockItems.length} {language === 'en' ? 'Low Stock Alert' : 'کم اسٹاک الرٹ'}
-                        </span>
-                      ) : (
-                        <span className="font-mono font-extrabold text-emerald-600 dark:text-emerald-400">
-                          {language === 'en' ? 'All Stock Healthy' : 'اسٹاک مکمل ہے'}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-
-                  <div className="pt-5 mt-5 border-t border-slate-100 dark:border-zinc-800 flex items-center justify-between gap-2">
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setActiveModal('inventory');
-                      }}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-[#064E3B] dark:text-emerald-300 text-xs font-extrabold transition-colors cursor-pointer"
-                    >
-                      <Plus className="h-3.5 w-3.5" />
-                      <span>{language === 'en' ? 'Add Product' : 'نئی مصنوعات'}</span>
-                    </button>
-
-                    <span className="inline-flex items-center gap-1 text-xs font-extrabold text-[#059669] dark:text-[#D4AF37] group-hover:translate-x-0.5 transition-transform">
-                      <span>{language === 'en' ? 'Open Inventory' : 'اسٹاک کھولیں'}</span>
-                      <ChevronRight className="h-4 w-4" />
-                    </span>
-                  </div>
-                </motion.div>
+              {/* Clean Monthly Performance Summary Table */}
+              <div className="bg-[var(--card)] border border-[var(--line)] rounded-[18px] p-5 sm:p-[26px]">
+                <h2 className="text-[20px] font-semibold text-[var(--ink)] mb-4">
+                  {language === 'en' ? 'Financial summary' : 'مالیاتی خلاصہ'}
+                </h2>
+                <div className="overflow-x-auto">
+                  <table className="w-full border-collapse mz-table">
+                    <thead>
+                      <tr className="text-[13px] font-semibold uppercase tracking-[0.06em] text-[var(--mute)] text-start">
+                        <th className="pb-3.5 px-3.5 ps-0">{language === 'en' ? 'Module' : 'شعبہ'}</th>
+                        <th className="pb-3.5 px-3.5">{language === 'en' ? 'Count' : 'تعداد'}</th>
+                        <th className="pb-3.5 px-3.5">{language === 'en' ? 'Balance / Volume' : 'رقم / بیلنس'}</th>
+                        <th className="pb-3.5 px-3.5 text-end">{language === 'en' ? 'Action' : 'عمل'}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {[
+                        {
+                          id: 'customers' as AppTab,
+                          name: language === 'en' ? 'Customers & Receivables' : 'گاہک اور وصولیاں',
+                          count: `${customers.length} ${language === 'en' ? 'accounts' : 'کھاتے'}`,
+                          val: hideBalance ? 'Rs ••••' : `Rs ${(stats?.receivables || 0).toLocaleString()}`
+                        },
+                        {
+                          id: 'suppliers' as AppTab,
+                          name: language === 'en' ? 'Suppliers & Payables' : 'سپلائرز اور واجب الادا',
+                          count: `${suppliers.length} ${language === 'en' ? 'suppliers' : 'سپلائرز'}`,
+                          val: hideBalance ? 'Rs ••••' : `Rs ${(stats?.payables || 0).toLocaleString()}`
+                        },
+                        {
+                          id: 'invoices' as AppTab,
+                          name: language === 'en' ? 'Invoices & Sales' : 'انوائسز اور فروخت',
+                          count: `${invoices.length} ${language === 'en' ? 'invoices' : 'بلز'}`,
+                          val: hideBalance ? 'Rs ••••' : `Rs ${(stats?.totalSales || 0).toLocaleString()}`
+                        },
+                        {
+                          id: 'inventory' as AppTab,
+                          name: language === 'en' ? 'Inventory Stock' : 'اسٹاک',
+                          count: `${inventory.length} ${language === 'en' ? 'items' : 'اشیاء'}`,
+                          val:
+                            lowStockItems.length > 0
+                              ? `${lowStockItems.length} ${language === 'en' ? 'low stock' : 'کم اسٹاک'}`
+                              : language === 'en'
+                                ? 'All in stock'
+                                : 'اسٹاک مکمل'
+                        },
+                        {
+                          id: 'cashbook' as AppTab,
+                          name: language === 'en' ? 'Cashbook Liquidity' : 'کیش بک',
+                          count: `${cashbook.length} ${language === 'en' ? 'entries' : 'اندراجات'}`,
+                          val: hideBalance ? 'Rs ••••' : `Rs ${(stats?.cashInHand || 0).toLocaleString()}`
+                        }
+                      ].map((row) => (
+                        <tr key={row.id} className="border-t border-[var(--line)] text-[15.5px]">
+                          <td data-label={language === 'en' ? 'Module' : 'شعبہ'} className="py-[17px] px-3.5 ps-0 font-semibold text-[var(--ink)]">{row.name}</td>
+                          <td data-label={language === 'en' ? 'Count' : 'تعداد'} className="py-[17px] px-3.5 text-[var(--mute)]">{row.count}</td>
+                          <td data-label={language === 'en' ? 'Volume' : 'رقم'} className="py-[17px] px-3.5 font-semibold text-[var(--ink)] tabular-nums">{row.val}</td>
+                          <td data-label={language === 'en' ? 'Action' : 'عمل'} className="py-[17px] px-3.5 text-end">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (row.id === 'customers') setSelectedCustomerId(null);
+                                setActiveTab(row.id);
+                              }}
+                              className="px-3.5 py-2 rounded-[12px] border border-[var(--line)] bg-[var(--bg2)] text-[var(--ink)] hover:border-[var(--gold)] font-semibold text-[14.5px] cursor-pointer transition-colors"
+                            >
+                              {language === 'en' ? 'Open' : 'کھولیں'}
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               </div>
-            </motion.div>
+
+              {user.role !== 'Employee' && (
+                <DashboardCharts
+                  analytics={analytics}
+                  lang={language}
+                  transactions={transactions}
+                  cashbook={cashbook}
+                  invoices={invoices}
+                  customers={customers}
+                  inventory={inventory}
+                  range={intelligenceRange}
+                  onRangeChange={setIntelligenceRange}
+                  hideBalance={hideBalance}
+                  showTimeFilterBar={true}
+                />
+              )}
+            </div>
           )}
 
           {/* 2. CUSTOMERS TAB (Customer Folder System) */}
@@ -3189,848 +2297,783 @@ export default function App() {
 
           {/* 3. SUPPLIERS TAB */}
           {activeTab === 'suppliers' && (
-            <motion.div
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.25 }}
-              className="space-y-3 relative pb-24"
-            >
-              {/* Search Bar + Add Supplier Row */}
-              <div className="flex items-center gap-2 sm:gap-3">
-                <div className="relative flex-1 min-w-0">
-                  <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+            <div className="space-y-5">
+              <div className="flex items-center justify-between gap-3 flex-wrap">
+                <div>
+                  <h1 className="text-[26px] sm:text-[30px] leading-[1.25] font-bold tracking-[-0.02em] text-[var(--ink)]">
+                    {language === 'en' ? 'Suppliers' : 'سپلائرز'}
+                  </h1>
+                  <p className="text-[16px] text-[var(--mute)] mt-1">
+                    {language === 'en'
+                      ? 'Who you buy from, and what you owe them.'
+                      : 'سپلائرز کی تفصیلات اور واجب الادا رقوم۔'}
+                  </p>
+                </div>
+                <button
+                  id="add-supp-btn"
+                  type="button"
+                  onClick={() => setActiveModal('supplier')}
+                  className="px-5 py-3 rounded-[12px] bg-[var(--gold)] text-[var(--gi)] font-semibold text-[15.5px] cursor-pointer hover:brightness-105 transition-all"
+                >
+                  + {t.addSupplier}
+                </button>
+              </div>
+
+              <div className="bg-[var(--card)] border border-[var(--line)] rounded-[18px] p-5 sm:p-[26px]">
+                <div className="flex gap-3 mb-[18px] flex-wrap">
                   <input
                     type="text"
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
-                    placeholder={
-                      language === 'en'
-                        ? `${suppliers.length} Suppliers`
-                        : `${suppliers.length} سپلائرز تلاش کریں...`
-                    }
-                    className="w-full ltr:pl-10 rtl:pr-10 ltr:pr-4 rtl:pl-4 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-sm font-bold text-slate-800 dark:text-zinc-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#059669] shadow-2xs"
+                    placeholder={language === 'en' ? 'Search suppliers' : 'سپلائرز تلاش کریں'}
+                    className="flex-1 min-w-[200px] px-4 py-[13px] rounded-[12px] border border-[var(--line)] bg-[var(--bg)] text-[16px] text-[var(--ink)] placeholder-[var(--mute)] focus:outline-none focus:border-[var(--gold)]"
                   />
                 </div>
-                
-                <button
-                  id="add-supp-btn"
-                  onClick={() => setActiveModal('supplier')}
-                  className="hidden sm:flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-meezan-btn text-white font-black text-xs cursor-pointer shadow-sm transition-all shrink-0"
-                >
-                  <Plus className="h-4 w-4 stroke-[3] text-[#D4AF37]" />
-                  <span className="uppercase tracking-wider">{t.addSupplier}</span>
-                </button>
-              </div>
 
-              {/* Suppliers Clean White List */}
-              <div className="bg-white dark:bg-zinc-900 border border-slate-200/80 dark:border-zinc-800 rounded-2xl overflow-hidden shadow-xs divide-y divide-slate-100 dark:divide-zinc-800/80">
-                {suppliers.filter(s => s.name.toLowerCase().includes(searchTerm.toLowerCase())).length > 0 ? (
-                  suppliers.filter(s => s.name.toLowerCase().includes(searchTerm.toLowerCase())).map((s) => {
-                    const weOweSupplier = s.balance > 0;
-                    return (
-                      <div
-                        key={s.id}
-                        className="px-3.5 sm:px-5 py-3.5 flex items-center justify-between gap-3 hover:bg-emerald-50/30 dark:hover:bg-zinc-800/40 transition-colors"
-                      >
-                        <div className="flex items-center gap-3 min-w-0 flex-1">
-                          <PartyAvatar name={s.name} size="md" />
-                          <div className="min-w-0 flex-1">
-                            <p className="font-extrabold text-[15px] sm:text-base text-slate-900 dark:text-white truncate leading-snug">
-                              {s.name}
-                            </p>
-                            <p className="text-[11px] sm:text-xs font-semibold text-slate-500 dark:text-zinc-400 mt-0.5 truncate">
-                              {s.phone || (language === 'en' ? 'Supplier Account' : 'سپلائر کھاتہ')}
-                            </p>
-                          </div>
-                        </div>
-
-                        <div className="flex items-center gap-3 shrink-0">
-                          <div className="text-right">
-                            <p className={`text-sm sm:text-base font-black font-mono tabular-nums leading-tight ${
-                              s.balance === 0
-                                ? 'text-slate-400 dark:text-zinc-500'
-                                : weOweSupplier
-                                  ? 'text-payable-green dark:text-emerald-400'
-                                  : 'text-receivable-maroon dark:text-rose-400'
-                            }`}>
-                              {hideBalance ? 'Rs ••••' : `Rs ${Math.abs(s.balance).toLocaleString()}`}
-                            </p>
-                            <p className="text-[11px] font-bold text-slate-500 dark:text-zinc-400 mt-0.5">
-                              {s.balance === 0
-                                ? (language === 'en' ? 'Settled' : 'حساب برابر')
-                                : weOweSupplier
-                                  ? (language === 'en' ? "You'll Give" : 'دینے ہیں')
-                                  : (language === 'en' ? "You'll Get" : 'لینے ہیں')}
-                            </p>
-                          </div>
-
-                          <button
-                            id={`del-supp-${s.id}`}
-                            onClick={() => handleDeleteSupplier(s.id)}
-                            className="p-2 rounded-xl hover:bg-red-50 dark:hover:bg-red-950/30 text-slate-400 hover:text-red-600 shrink-0 cursor-pointer"
-                            title={t.delete}
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </button>
-                        </div>
-                      </div>
-                    );
-                  })
-                ) : (
-                  <div className="text-center py-12 px-4 text-xs text-slate-400 font-bold">
-                    🔍 {language === 'en' ? 'No suppliers found in directory.' : 'کوئی سپلائر نہیں ملا۔'}
-                  </div>
-                )}
-              </div>
-
-              {/* Floating CTA Button (+ ADD SUPPLIER) */}
-              <div className="fixed bottom-20 md:bottom-8 right-4 sm:right-8 z-30">
-                <button
-                  type="button"
-                  onClick={() => setActiveModal('supplier')}
-                  className="flex items-center gap-2 px-5 sm:px-6 py-3 sm:py-3.5 rounded-xl bg-meezan-btn text-white font-black text-xs sm:text-sm tracking-wider uppercase cursor-pointer shadow-lg hover:scale-[1.02] active:scale-95 transition-transform"
-                >
-                  <Plus className="h-4 w-4 sm:h-5 sm:w-5 stroke-[3] text-[#D4AF37]" />
-                  <span>
-                    {language === 'en' ? 'ADD SUPPLIER' : 'نیا سپلائر شامل کریں'}
-                  </span>
-                </button>
-              </div>
-            </motion.div>
-          )}
-
-          {/* 4. PAYMENTS / TRANSACTIONS & CASH BOOK TAB */}
-          {activeTab === 'cashbook' && (
-            <motion.div
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.25 }}
-              className="space-y-4"
-            >
-              {/* Sub-tab Switcher: Customer Transactions vs Counter Cashbook */}
-              <div className="bg-white dark:bg-zinc-900 border border-slate-200/80 dark:border-zinc-800 rounded-2xl p-3 sm:p-4 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div>
-                  <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white">
-                    {language === 'en' ? 'Payments & Transactions Ledger' : 'ادائیگیاں اور لین دین کا کھاتہ'}
-                  </h3>
-                  <p className="text-xs font-medium text-slate-500 dark:text-zinc-400 mt-0.5">
-                    {language === 'en'
-                      ? 'Switch between Customer Ledger Transactions and Counter Cashbook entries.'
-                      : 'گاہک کے لین دین اور کیش بک اندراجات کے درمیان تبدیل کریں۔'}
-                  </p>
-                </div>
-                <div className="inline-flex p-1 rounded-xl bg-slate-100 dark:bg-zinc-800 border border-slate-200/70 dark:border-zinc-700 self-start sm:self-auto">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setPaymentSubTab('transactions');
-                      setFilterOption('all');
-                    }}
-                    className={`px-3.5 py-2 rounded-lg text-xs font-extrabold transition-all cursor-pointer ${
-                      paymentSubTab === 'transactions'
-                        ? 'bg-[#064E3B] text-white shadow-2xs'
-                        : 'text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white'
-                    }`}
-                  >
-                    {language === 'en' ? `Customer Ledger (${transactions.length})` : `گاہک کھاتہ (${transactions.length})`}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setPaymentSubTab('cashbook');
-                      setFilterOption('all');
-                    }}
-                    className={`px-3.5 py-2 rounded-lg text-xs font-extrabold transition-all cursor-pointer ${
-                      paymentSubTab === 'cashbook'
-                        ? 'bg-[#064E3B] text-white shadow-2xs'
-                        : 'text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white'
-                    }`}
-                  >
-                    {language === 'en' ? `Counter Cashbook (${cashbook.length})` : `کیش بک (${cashbook.length})`}
-                  </button>
-                </div>
-              </div>
-
-              {paymentSubTab === 'transactions' ? (
-                <>
-                  <div className="flex flex-col sm:flex-row gap-3 justify-between sm:items-center">
-                    <div className="relative flex-1 min-w-0">
-                      <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-                      <input
-                        type="text"
-                        value={searchTerm}
-                        onChange={(e) => setSearchTerm(e.target.value)}
-                        placeholder={
-                          language === 'en'
-                            ? 'Search by customer name, ID, or description...'
-                            : 'گاہک کا نام یا تفصیل تلاش کریں...'
-                        }
-                        className="w-full ltr:pl-10 rtl:pr-10 ltr:pr-4 rtl:pl-4 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-[#059669]"
-                      />
-                    </div>
-
-                    <div className="flex flex-col xs:flex-row sm:flex-row items-stretch sm:items-center gap-2">
-                      <select
-                        value={filterOption}
-                        onChange={(e) => setFilterOption(e.target.value)}
-                        className="px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-xs font-extrabold text-slate-700 dark:text-zinc-300 focus:outline-none"
-                      >
-                        <option value="all">{language === 'en' ? 'All Transactions' : 'تمام لین دین'}</option>
-                        <option value="debit">{language === 'en' ? 'Payment Received (وصولی)' : 'وصولی (رقم ملی)'}</option>
-                        <option value="credit">{language === 'en' ? 'Credit Given (ادھار دیا)' : 'ادھار دیا'}</option>
-                      </select>
-
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setTxType('debit');
-                          setActiveModal('transaction');
-                        }}
-                        className="flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-xl bg-meezan-btn text-white font-black text-xs cursor-pointer shadow-sm transition-all"
-                      >
-                        <Plus className="h-4 w-4 stroke-[3] text-[#D4AF37]" />
-                        <span className="uppercase tracking-wider">
-                          {language === 'en' ? 'Record Payment' : 'نیا لین دین'}
-                        </span>
-                      </button>
-                    </div>
-                  </div>
-
-                  <div className="bg-white dark:bg-zinc-900 border border-slate-200/80 dark:border-zinc-800 rounded-2xl overflow-hidden shadow-xs">
-                    {/* Mobile Card List */}
-                    <div className="md:hidden divide-y divide-slate-100 dark:divide-zinc-800/80">
-                      {getFilteredTransactions().length > 0 ? (
-                        getFilteredTransactions().map((tx) => {
-                          const cust = customers.find((c) => c.id === tx.customerId);
-                          const isPaymentReceived = tx.type === 'debit';
-                          return (
-                            <div key={tx.id} className="p-4 flex items-start justify-between gap-3">
-                              <div className="min-w-0 flex-1 space-y-1">
-                                <div className="flex items-center gap-2 flex-wrap">
-                                  <span className="font-mono font-bold text-[11px] text-slate-600 dark:text-zinc-300 bg-slate-100 dark:bg-zinc-800 px-2 py-0.5 rounded-md">
-                                    #{tx.id.slice(0, 8).toUpperCase()}
-                                  </span>
+                {suppliers.filter((s) => s.name.toLowerCase().includes(searchTerm.toLowerCase())).length > 0 ? (
+                  <div className="overflow-x-auto">
+                    <table className="w-full border-collapse mz-table">
+                      <thead>
+                        <tr className="text-[13px] font-semibold uppercase tracking-[0.06em] text-[var(--mute)] text-start">
+                          <th className="pb-3.5 px-3.5 ps-0">{language === 'en' ? 'Name' : 'نام'}</th>
+                          <th className="pb-3.5 px-3.5">{language === 'en' ? 'Phone' : 'فون'}</th>
+                          <th className="pb-3.5 px-3.5">{language === 'en' ? 'Payable' : 'واجب الادا'}</th>
+                          <th className="pb-3.5 px-3.5">{language === 'en' ? 'Status' : 'حالت'}</th>
+                          <th className="pb-3.5 px-3.5 text-end">{t.actions}</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {suppliers
+                          .filter((s) => s.name.toLowerCase().includes(searchTerm.toLowerCase()))
+                          .map((s) => {
+                            const weOweSupplier = s.balance > 0;
+                            return (
+                              <tr key={s.id} className="border-t border-[var(--line)] text-[15.5px]">
+                                <td data-label={language === 'en' ? 'Name' : 'نام'} className="py-[17px] px-3.5 ps-0 font-semibold text-[var(--ink)]">{s.name}</td>
+                                <td data-label={language === 'en' ? 'Phone' : 'فون'} className="py-[17px] px-3.5 text-[var(--mute)]">{s.phone || '-'}</td>
+                                <td data-label={language === 'en' ? 'Payable' : 'واجب الادا'} className="py-[17px] px-3.5 font-semibold text-[var(--ink)] tabular-nums">
+                                  {hideBalance ? 'Rs ••••' : `Rs ${Math.abs(s.balance).toLocaleString()}`}
+                                </td>
+                                <td data-label={language === 'en' ? 'Status' : 'حالت'} className="py-[17px] px-3.5">
                                   <span
-                                    className={`inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-black uppercase ${
-                                      isPaymentReceived
-                                        ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300'
-                                        : 'bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300'
+                                    className={`inline-block px-3 py-1 rounded-full text-[13.5px] font-semibold ${
+                                      s.balance === 0
+                                        ? 'text-[var(--good)] bg-[var(--good)]/12'
+                                        : 'text-[var(--gold)] bg-[var(--gold)]/12'
                                     }`}
                                   >
-                                    {isPaymentReceived
+                                    {s.balance === 0
                                       ? language === 'en'
-                                        ? 'Paid / Received'
-                                        : 'وصول شدہ'
-                                      : language === 'en'
-                                        ? 'Pending Credit'
-                                        : 'ادھار / باقی'}
-                                  </span>
-                                  <span className="font-mono text-[11px] text-slate-400">{tx.date}</span>
-                                </div>
-                                <p className="font-extrabold text-sm text-slate-900 dark:text-white break-words">
-                                  {cust?.name || (language === 'en' ? 'Customer Account' : 'گاہک کھاتہ')}
-                                </p>
-                                {tx.description && (
-                                  <div className="text-xs text-slate-500 dark:text-zinc-400 break-words">
-                                    <TransactionDescriptionView description={tx.description} language={language} />
-                                  </div>
-                                )}
-                              </div>
-
-                              <div className="flex flex-col items-end gap-2 shrink-0">
-                                <span
-                                  className={`font-black font-mono text-sm tabular-nums ${
-                                    isPaymentReceived
-                                      ? 'text-payable-green dark:text-emerald-400'
-                                      : 'text-receivable-maroon dark:text-rose-400'
-                                  }`}
-                                >
-                                  {isPaymentReceived
-                                    ? `+ Rs ${tx.amount.toLocaleString()}`
-                                    : `- Rs ${tx.amount.toLocaleString()}`}
-                                </span>
-                                <button
-                                  type="button"
-                                  onClick={() => handleDeleteTransaction(tx.id)}
-                                  className="p-1.5 rounded-lg hover:bg-red-50 dark:hover:bg-red-950/30 text-slate-400 hover:text-red-600 cursor-pointer"
-                                  title={t.delete}
-                                >
-                                  <Trash2 className="h-3.5 w-3.5" />
-                                </button>
-                              </div>
-                            </div>
-                          );
-                        })
-                      ) : (
-                        <div className="text-center py-10 px-4 text-xs text-slate-400 font-bold">
-                          🔍 {language === 'en' ? 'No customer transactions recorded yet.' : 'کوئی لین دین موجود نہیں ہے۔'}
-                        </div>
-                      )}
-                    </div>
-
-                    {/* Desktop Table */}
-                    <div className="hidden md:block overflow-x-auto">
-                      <table className="w-full text-left border-collapse">
-                        <thead>
-                          <tr className="border-b border-slate-100 dark:border-zinc-800 bg-slate-50/70 dark:bg-zinc-900 text-slate-400 text-[10px] uppercase font-black tracking-wider">
-                            <th className="py-3 px-4">{language === 'en' ? 'Transaction ID' : 'ٹرانزیکشن آئی ڈی'}</th>
-                            <th className="py-3 px-4">{t.customerName}</th>
-                            <th className="py-3 px-4">{t.date}</th>
-                            <th className="py-3 px-4">{t.description}</th>
-                            <th className="py-3 px-4 text-right">{t.amount}</th>
-                            <th className="py-3 px-4 text-center">{language === 'en' ? 'Payment Status' : 'اسٹیٹس'}</th>
-                            <th className="py-3 px-4 text-center">{t.actions}</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {getFilteredTransactions().length > 0 ? (
-                            getFilteredTransactions().map((tx) => {
-                              const cust = customers.find((c) => c.id === tx.customerId);
-                              const isPaymentReceived = tx.type === 'debit';
-                              return (
-                                <tr
-                                  key={tx.id}
-                                  className="border-b border-slate-100 dark:border-zinc-800/80 text-sm hover:bg-emerald-50/20 dark:hover:bg-zinc-800/30"
-                                >
-                                  <td className="py-4 px-4 font-mono text-xs font-bold text-slate-600 dark:text-zinc-300">
-                                    #{tx.id.slice(0, 8).toUpperCase()}
-                                  </td>
-                                  <td className="py-4 px-4 font-extrabold text-slate-900 dark:text-white">
-                                    {cust?.name || (language === 'en' ? 'Customer Account' : 'گاہک کھاتہ')}
-                                    <span className="block text-[9px] uppercase font-mono tracking-wider text-slate-400 mt-0.5">
-                                      by {tx.createdBy}
-                                    </span>
-                                  </td>
-                                  <td className="py-4 px-4 font-mono text-xs text-slate-400">{tx.date}</td>
-                                  <td className="py-4 px-4 text-slate-500 text-xs max-w-xs">
-                                    <TransactionDescriptionView
-                                      description={tx.description}
-                                      language={language}
-                                      emptyLabel="-"
-                                    />
-                                  </td>
-                                  <td
-                                    className={`py-4 px-4 font-black font-mono text-right tabular-nums ${
-                                      isPaymentReceived
-                                        ? 'text-payable-green dark:text-emerald-400'
-                                        : 'text-receivable-maroon dark:text-rose-400'
-                                    }`}
-                                  >
-                                    {isPaymentReceived
-                                      ? `+ Rs ${tx.amount.toLocaleString()}`
-                                      : `- Rs ${tx.amount.toLocaleString()}`}
-                                  </td>
-                                  <td className="py-4 px-4 text-center">
-                                    <span
-                                      className={`inline-flex items-center px-2.5 py-1 rounded-md text-[11px] font-extrabold ${
-                                        isPaymentReceived
-                                          ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
-                                          : 'bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300'
-                                      }`}
-                                    >
-                                      {isPaymentReceived
+                                        ? 'Paid'
+                                        : 'برابر'
+                                      : weOweSupplier
                                         ? language === 'en'
-                                          ? 'Paid / Received'
-                                          : 'وصول شدہ'
+                                          ? 'Pending'
+                                          : 'واجب الادا'
                                         : language === 'en'
-                                          ? 'Pending Credit'
-                                          : 'ادھار / باقی'}
-                                    </span>
-                                  </td>
-                                  <td className="py-4 px-4 text-center">
-                                    <button
-                                      type="button"
-                                      onClick={() => handleDeleteTransaction(tx.id)}
-                                      className="p-1.5 px-3 rounded-lg hover:bg-red-50 hover:text-red-600 text-slate-400 cursor-pointer"
-                                    >
-                                      <Trash2 className="h-3.5 w-3.5" />
-                                    </button>
-                                  </td>
-                                </tr>
-                              );
-                            })
-                          ) : (
-                            <tr>
-                              <td colSpan={7} className="text-center py-12 text-sm text-slate-400 font-bold">
-                                🔍 {language === 'en' ? 'No customer transactions recorded yet.' : 'کوئی لین دین موجود نہیں ہے۔'}
-                              </td>
-                            </tr>
-                          )}
-                        </tbody>
-                      </table>
-                    </div>
-                  </div>
-                </>
-              ) : (
-                <>
-                  <div className="flex flex-col sm:flex-row gap-3 justify-between sm:items-center">
-                    <div className="relative flex-1 min-w-0">
-                      <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-                      <input
-                        type="text"
-                        value={searchTerm}
-                        onChange={(e) => setSearchTerm(e.target.value)}
-                        placeholder="Search by category / item..."
-                        className="w-full ltr:pl-10 rtl:pr-10 ltr:pr-4 rtl:pl-4 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-[#059669]"
-                      />
-                    </div>
-                    
-                    <div className="flex flex-col xs:flex-row sm:flex-row items-stretch sm:items-center gap-2">
-                      <select
-                        value={filterOption}
-                        onChange={(e) => setFilterOption(e.target.value)}
-                        className="px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-xs font-extrabold text-slate-700 dark:text-zinc-300 focus:outline-none"
-                      >
-                        <option value="all">{language === 'en' ? 'Cash-In/Out (All)' : 'کل کیش رسیدیں'}</option>
-                        <option value="cash-in">{language === 'en' ? 'Cash IN (آمدنی)' : 'کیش ان (رقم آئی)'}</option>
-                        <option value="cash-out">{language === 'en' ? 'Cash OUT (اخراجات)' : 'کیش آؤٹ (رقم گئی)'}</option>
-                      </select>
-
-                      <button
-                        id="add-cash-btn"
-                        onClick={() => setActiveModal('cashbook')}
-                        className="flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-xl bg-meezan-btn text-white font-black text-xs cursor-pointer shadow-sm transition-all"
-                      >
-                        <Plus className="h-4 w-4 stroke-[3] text-[#D4AF37]" />
-                        <span className="uppercase tracking-wider">{t.addCashEntry}</span>
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Cash entries history: Mobile Cards (< md) + Desktop Table (md+) */}
-                  <div className="bg-white dark:bg-zinc-900 border border-slate-200/80 dark:border-zinc-800 rounded-2xl overflow-hidden shadow-xs">
-                    {/* Mobile Card List */}
-                    <div className="md:hidden divide-y divide-slate-100 dark:divide-zinc-800/80">
-                      {getFilteredCashbook().length > 0 ? (
-                        getFilteredCashbook().map((cb) => (
-                          <div key={cb.id} className="p-4 flex items-start justify-between gap-3">
-                            <div className="min-w-0 flex-1 space-y-1">
-                              <div className="flex items-center gap-2 flex-wrap">
-                                <span className={`inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-black uppercase ${
-                                  cb.type === 'cash-in'
-                                    ? 'bg-emerald-50 text-payable-green dark:bg-emerald-950/40 dark:text-emerald-300'
-                                    : 'bg-red-50 text-receivable-maroon dark:bg-red-950/40 dark:text-red-300'
-                                }`}>
-                                  {cb.type === 'cash-in' ? t.cashIn : t.cashOut}
-                                </span>
-                                <span className="font-mono text-[11px] text-slate-400">{cb.date}</span>
-                              </div>
-                              <p className="font-extrabold text-sm text-slate-900 dark:text-white break-words">{cb.category}</p>
-                              {cb.description && (
-                                <div className="text-xs text-slate-500 dark:text-zinc-400 break-words">
-                                  <TransactionDescriptionView description={cb.description} language={language} />
-                                </div>
-                              )}
-                              <p className="text-[10px] font-mono text-slate-400">by {cb.createdBy}</p>
-                            </div>
-
-                            <div className="flex flex-col items-end gap-2 shrink-0">
-                              <span className={`font-black font-mono text-sm tabular-nums ${
-                                cb.type === 'cash-in'
-                                  ? 'text-payable-green dark:text-emerald-400'
-                                  : 'text-receivable-maroon dark:text-rose-400'
-                              }`}>
-                                {cb.type === 'cash-in' ? `+ Rs ${cb.amount.toLocaleString()}` : `- Rs ${cb.amount.toLocaleString()}`}
-                              </span>
-                              <button
-                                id={`del-cb-mob-${cb.id}`}
-                                onClick={() => handleDeleteCashEntry(cb.id)}
-                                className="p-1.5 rounded-lg hover:bg-red-50 dark:hover:bg-red-950/30 text-slate-400 hover:text-red-600 cursor-pointer"
-                                title={t.delete}
-                              >
-                                <Trash2 className="h-3.5 w-3.5" />
-                              </button>
-                            </div>
-                          </div>
-                        ))
-                      ) : (
-                        <div className="text-center py-10 px-4 text-xs text-slate-400 font-bold">
-                          🔍 No cashbook entries listed. Click "{t.addCashEntry}" to register counter cash.
-                        </div>
-                      )}
-                    </div>
-
-                    {/* Desktop/Tablet Table */}
-                    <div className="hidden md:block overflow-x-auto">
-                      <table className="w-full text-left border-collapse">
-                        <thead>
-                          <tr className="border-b border-slate-100 dark:border-zinc-800 bg-slate-50/70 dark:bg-zinc-900 text-slate-400 text-[10px] uppercase font-black tracking-wider">
-                            <th className="py-3 px-4">{t.date}</th>
-                            <th className="py-3 px-4">{t.category}</th>
-                            <th className="py-3 px-4">{t.description}</th>
-                            <th className="py-3 px-4 text-right">{t.amount}</th>
-                            <th className="py-3 px-4 text-center">{t.actions}</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {getFilteredCashbook().length > 0 ? (
-                            getFilteredCashbook().map((cb) => (
-                              <tr key={cb.id} className="border-b border-slate-100 dark:border-zinc-800/80 text-sm hover:bg-emerald-50/20 dark:hover:bg-zinc-800/30">
-                                <td className="py-4 px-4 font-mono text-xs text-slate-400">
-                                  {cb.date}
-                                </td>
-                                <td className="py-4 px-4">
-                                  <span className="font-extrabold text-slate-800 dark:text-zinc-200">{cb.category}</span>
-                                  <span className="block text-[9px] uppercase font-mono tracking-wider text-slate-400 mt-0.5">by {cb.createdBy}</span>
-                                </td>
-                                <td className="py-4 px-4 text-slate-500 text-xs max-w-xs">
-                                  <TransactionDescriptionView description={cb.description} language={language} emptyLabel="-" />
-                                </td>
-                                <td className={`py-4 px-4 font-black font-mono text-right tabular-nums ${
-                                  cb.type === 'cash-in' 
-                                    ? 'text-payable-green dark:text-emerald-400' 
-                                    : 'text-receivable-maroon dark:text-rose-400'
-                                }`}>
-                                  {cb.type === 'cash-in' ? `+ Rs ${cb.amount.toLocaleString()}` : `- Rs ${cb.amount.toLocaleString()}`}
-                                  <span className="block text-[8px] font-sans font-bold uppercase mt-0.5">
-                                    {cb.type === 'cash-in' ? t.cashIn : t.cashOut}
+                                          ? 'Advance'
+                                          : 'پیشگی'}
                                   </span>
                                 </td>
-                                <td className="py-4 px-4 text-center">
+                                <td data-label={t.actions} className="py-[17px] px-3.5 text-end">
                                   <button
-                                    id={`del-cb-${cb.id}`}
-                                    onClick={() => handleDeleteCashEntry(cb.id)}
-                                    className="p-1.5 px-3 rounded-lg hover:bg-red-50 hover:text-red-600 text-slate-400 cursor-pointer"
+                                    id={`del-supp-${s.id}`}
+                                    type="button"
+                                    onClick={() => handleDeleteSupplier(s.id)}
+                                    className="p-2 rounded-[10px] hover:bg-[var(--bg2)] text-[var(--mute)] hover:text-[#b91c1c] dark:hover:text-[#f08a6b] cursor-pointer transition-colors"
+                                    title={t.delete}
                                   >
-                                    <Trash2 className="h-3.5 w-3.5" />
+                                    <Trash2 className="h-4 w-4" />
                                   </button>
                                 </td>
                               </tr>
-                            ))
-                          ) : (
-                            <tr>
-                              <td colSpan={5} className="text-center py-12 text-sm text-slate-400 font-bold">
-                                🔍 No cashbook entries listed. Click "{t.addCashEntry}" to register counter cash.
+                            );
+                          })}
+                      </tbody>
+                    </table>
+                  </div>
+                ) : (
+                  <div className="py-7 text-center text-[15px] text-[var(--mute)]">
+                    {language === 'en' ? 'Nothing found.' : 'کوئی سپلائر نہیں ملا۔'}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* 4A. TRANSACTIONS TAB */}
+          {activeTab === 'transactions' && (
+            <div className="space-y-5">
+              <div className="flex items-center justify-between gap-3 flex-wrap">
+                <div>
+                  <h1 className="text-[26px] sm:text-[30px] leading-[1.25] font-bold tracking-[-0.02em] text-[var(--ink)]">
+                    {language === 'en' ? 'Transactions' : 'لین دین'}
+                  </h1>
+                  <p className="text-[16px] text-[var(--mute)] mt-1">
+                    {language === 'en'
+                      ? 'Every sale, credit entry and payment in one place.'
+                      : 'تمام فروخت، ادھار اور وصولیوں کا ریکارڈ۔'}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setTxType('debit');
+                    setActiveModal('transaction');
+                  }}
+                  className="px-5 py-3 rounded-[12px] bg-[var(--gold)] text-[var(--gi)] font-semibold text-[15.5px] cursor-pointer hover:brightness-105 transition-all"
+                >
+                  + {language === 'en' ? 'New transaction' : 'نیا لین دین'}
+                </button>
+              </div>
+
+              <div className="bg-[var(--card)] border border-[var(--line)] rounded-[18px] p-5 sm:p-[26px]">
+                <div className="flex gap-3 mb-[18px] flex-wrap">
+                  <input
+                    type="text"
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    placeholder={language === 'en' ? 'Search transactions' : 'لین دین تلاش کریں'}
+                    className="flex-1 min-w-[200px] px-4 py-[13px] rounded-[12px] border border-[var(--line)] bg-[var(--bg)] text-[16px] text-[var(--ink)] placeholder-[var(--mute)] focus:outline-none focus:border-[var(--gold)]"
+                  />
+                  <select
+                    value={filterOption}
+                    onChange={(e) => setFilterOption(e.target.value)}
+                    className="sm:w-56 px-4 py-[13px] rounded-[12px] border border-[var(--line)] bg-[var(--bg)] text-[15.5px] text-[var(--ink)] focus:outline-none focus:border-[var(--gold)]"
+                  >
+                    <option value="all">{language === 'en' ? 'All transactions' : 'تمام لین دین'}</option>
+                    <option value="debit">{language === 'en' ? 'Payments received' : 'وصولی'}</option>
+                    <option value="credit">{language === 'en' ? 'Credit sales' : 'ادھار دیا'}</option>
+                  </select>
+                </div>
+
+                {getFilteredTransactions().length > 0 ? (
+                  <div className="overflow-x-auto">
+                    <table className="w-full border-collapse mz-table">
+                      <thead>
+                        <tr className="text-[13px] font-semibold uppercase tracking-[0.06em] text-[var(--mute)] text-start">
+                          <th className="pb-3.5 px-3.5 ps-0">{t.date}</th>
+                          <th className="pb-3.5 px-3.5">{t.customerName}</th>
+                          <th className="pb-3.5 px-3.5">{t.description}</th>
+                          <th className="pb-3.5 px-3.5">{language === 'en' ? 'Type' : 'قسم'}</th>
+                          <th className="pb-3.5 px-3.5">{t.amount}</th>
+                          <th className="pb-3.5 px-3.5">{language === 'en' ? 'Status' : 'حالت'}</th>
+                          <th className="pb-3.5 px-3.5 text-end">{t.actions}</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {getFilteredTransactions().map((tx) => {
+                          const cust = customers.find((c) => c.id === tx.customerId);
+                          const isPaymentReceived = tx.type === 'debit';
+                          return (
+                            <tr key={tx.id} className="border-t border-[var(--line)] text-[15.5px]">
+                              <td data-label={t.date} className="py-[17px] px-3.5 ps-0 font-semibold text-[var(--ink)] whitespace-nowrap">
+                                {tx.date}
+                              </td>
+                              <td data-label={t.customerName} className="py-[17px] px-3.5 font-medium text-[var(--ink)]">
+                                {cust?.name || tx.customerName}
+                              </td>
+                              <td data-label={t.description} className="py-[17px] px-3.5 text-[var(--mute)] max-w-xs">
+                                <TransactionDescriptionView
+                                  description={tx.description}
+                                  language={language}
+                                  emptyLabel="-"
+                                />
+                              </td>
+                              <td data-label={language === 'en' ? 'Type' : 'قسم'} className="py-[17px] px-3.5 text-[var(--mute)]">
+                                {isPaymentReceived
+                                  ? language === 'en'
+                                    ? 'Payment'
+                                    : 'وصولی'
+                                  : language === 'en'
+                                    ? 'Sale'
+                                    : 'فروخت'}
+                              </td>
+                              <td data-label={t.amount} className="py-[17px] px-3.5 font-semibold text-[var(--ink)] tabular-nums whitespace-nowrap">
+                                {hideBalance ? 'Rs ••••' : `Rs ${tx.amount.toLocaleString()}`}
+                              </td>
+                              <td data-label={language === 'en' ? 'Status' : 'حالت'} className="py-[17px] px-3.5">
+                                <span
+                                  className={`inline-block px-3 py-1 rounded-full text-[13.5px] font-semibold ${
+                                    isPaymentReceived
+                                      ? 'text-[var(--good)] bg-[var(--good)]/12'
+                                      : 'text-[var(--gold)] bg-[var(--gold)]/12'
+                                  }`}
+                                >
+                                  {isPaymentReceived
+                                    ? language === 'en'
+                                      ? 'Paid'
+                                      : 'وصول شدہ'
+                                    : language === 'en'
+                                      ? 'Pending'
+                                      : 'ادھار'}
+                                </span>
+                              </td>
+                              <td data-label={t.actions} className="py-[17px] px-3.5 text-end">
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeleteTransaction(tx.id)}
+                                  className="p-2 rounded-[10px] hover:bg-[var(--bg2)] text-[var(--mute)] hover:text-[#b91c1c] dark:hover:text-[#f08a6b] cursor-pointer transition-colors"
+                                  title={t.delete}
+                                >
+                                  <Trash2 className="h-4 w-4" />
+                                </button>
                               </td>
                             </tr>
-                          )}
-                        </tbody>
-                      </table>
-                    </div>
+                          );
+                        })}
+                      </tbody>
+                    </table>
                   </div>
-                </>
-              )}
-            </motion.div>
+                ) : (
+                  <div className="py-7 text-center text-[15px] text-[var(--mute)]">
+                    {language === 'en' ? 'Nothing found.' : 'کوئی لین دین نہیں ملا۔'}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* 4B. CASHBOOK TAB */}
+          {activeTab === 'cashbook' && (
+            <div className="space-y-5">
+              <div className="flex items-center justify-between gap-3 flex-wrap">
+                <div>
+                  <h1 className="text-[26px] sm:text-[30px] leading-[1.25] font-bold tracking-[-0.02em] text-[var(--ink)]">
+                    {language === 'en' ? 'Cashbook' : 'کیش بک'}
+                  </h1>
+                  <p className="text-[16px] text-[var(--mute)] mt-1">
+                    {language === 'en'
+                      ? 'Daily cash in and cash out.'
+                      : 'روزانہ نقد آمد اور اخراجات۔'}
+                  </p>
+                </div>
+                <button
+                  id="add-cash-btn"
+                  type="button"
+                  onClick={() => setActiveModal('cashbook')}
+                  className="px-5 py-3 rounded-[12px] bg-[var(--gold)] text-[var(--gi)] font-semibold text-[15.5px] cursor-pointer hover:brightness-105 transition-all"
+                >
+                  + {t.addCashEntry}
+                </button>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
+                <div className="bg-[var(--card)] border border-[var(--line)] rounded-[18px] p-5 sm:p-[26px]">
+                  <div className="text-[15px] text-[var(--mute)] mb-2">
+                    {language === 'en' ? 'Cash in' : 'کل کیش ان'}
+                  </div>
+                  <div className="text-[26px] font-bold text-[var(--good)] tabular-nums">
+                    {hideBalance
+                      ? 'Rs ••••'
+                      : `+Rs ${cashbook
+                          .filter((c) => c.type === 'cash-in')
+                          .reduce((s, c) => s + (Number(c.amount) || 0), 0)
+                          .toLocaleString()}`}
+                  </div>
+                </div>
+                <div className="bg-[var(--card)] border border-[var(--line)] rounded-[18px] p-5 sm:p-[26px]">
+                  <div className="text-[15px] text-[var(--mute)] mb-2">
+                    {language === 'en' ? 'Cash out' : 'کل کیش آؤٹ'}
+                  </div>
+                  <div className="text-[26px] font-bold text-[#b91c1c] dark:text-[#f08a6b] tabular-nums">
+                    {hideBalance
+                      ? 'Rs ••••'
+                      : `-Rs ${cashbook
+                          .filter((c) => c.type === 'cash-out')
+                          .reduce((s, c) => s + (Number(c.amount) || 0), 0)
+                          .toLocaleString()}`}
+                  </div>
+                </div>
+                <div className="bg-[var(--card)] border border-[var(--line)] rounded-[18px] p-5 sm:p-[26px]">
+                  <div className="text-[15px] text-[var(--mute)] mb-2">
+                    {t.cashInHand}
+                  </div>
+                  <div className="text-[26px] font-bold text-[var(--ink)] tabular-nums">
+                    {hideBalance ? 'Rs ••••' : `Rs ${(stats?.cashInHand || 0).toLocaleString()}`}
+                  </div>
+                </div>
+              </div>
+
+              <div className="bg-[var(--card)] border border-[var(--line)] rounded-[18px] p-5 sm:p-[26px]">
+                <div className="flex gap-3 mb-[18px] flex-wrap">
+                  <input
+                    type="text"
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    placeholder={language === 'en' ? 'Search cashbook' : 'کیش بک تلاش کریں'}
+                    className="flex-1 min-w-[200px] px-4 py-[13px] rounded-[12px] border border-[var(--line)] bg-[var(--bg)] text-[16px] text-[var(--ink)] placeholder-[var(--mute)] focus:outline-none focus:border-[var(--gold)]"
+                  />
+                  <select
+                    value={filterOption}
+                    onChange={(e) => setFilterOption(e.target.value)}
+                    className="sm:w-52 px-4 py-[13px] rounded-[12px] border border-[var(--line)] bg-[var(--bg)] text-[15.5px] text-[var(--ink)] focus:outline-none focus:border-[var(--gold)]"
+                  >
+                    <option value="all">{language === 'en' ? 'All entries' : 'تمام اندراجات'}</option>
+                    <option value="cash-in">{language === 'en' ? 'Cash in' : 'کیش ان'}</option>
+                    <option value="cash-out">{language === 'en' ? 'Cash out' : 'کیش آؤٹ'}</option>
+                  </select>
+                </div>
+
+                {getFilteredCashbook().length > 0 ? (
+                  <div className="overflow-x-auto">
+                    <table className="w-full border-collapse mz-table">
+                      <thead>
+                        <tr className="text-[13px] font-semibold uppercase tracking-[0.06em] text-[var(--mute)] text-start">
+                          <th className="pb-3.5 px-3.5 ps-0">{t.date}</th>
+                          <th className="pb-3.5 px-3.5">{language === 'en' ? 'Details' : 'تفصیل'}</th>
+                          <th className="pb-3.5 px-3.5">{language === 'en' ? 'Cash in' : 'آمدنی'}</th>
+                          <th className="pb-3.5 px-3.5">{language === 'en' ? 'Cash out' : 'اخراجات'}</th>
+                          <th className="pb-3.5 px-3.5 text-end">{t.actions}</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {getFilteredCashbook().map((cb) => (
+                          <tr key={cb.id} className="border-t border-[var(--line)] text-[15.5px]">
+                            <td data-label={t.date} className="py-[17px] px-3.5 ps-0 font-semibold text-[var(--ink)] whitespace-nowrap">
+                              {cb.date}
+                            </td>
+                            <td data-label={language === 'en' ? 'Details' : 'تفصیل'} className="py-[17px] px-3.5">
+                              <div className="font-medium text-[var(--ink)]">{cb.category}</div>
+                              {cb.description && (
+                                <div className="text-sm text-[var(--mute)] mt-0.5">
+                                  <TransactionDescriptionView description={cb.description} language={language} />
+                                </div>
+                              )}
+                            </td>
+                            <td data-label={language === 'en' ? 'Cash in' : 'آمدنی'} className="py-[17px] px-3.5 font-semibold text-[var(--good)] tabular-nums whitespace-nowrap">
+                              {cb.type === 'cash-in'
+                                ? hideBalance
+                                  ? 'Rs ••••'
+                                  : `Rs ${cb.amount.toLocaleString()}`
+                                : '-'}
+                            </td>
+                            <td data-label={language === 'en' ? 'Cash out' : 'اخراجات'} className="py-[17px] px-3.5 font-semibold text-[#b91c1c] dark:text-[#f08a6b] tabular-nums whitespace-nowrap">
+                              {cb.type === 'cash-out'
+                                ? hideBalance
+                                  ? 'Rs ••••'
+                                  : `Rs ${cb.amount.toLocaleString()}`
+                                : '-'}
+                            </td>
+                            <td data-label={t.actions} className="py-[17px] px-3.5 text-end">
+                              <button
+                                id={`del-cb-${cb.id}`}
+                                type="button"
+                                onClick={() => handleDeleteCashEntry(cb.id)}
+                                className="p-2 rounded-[10px] hover:bg-[var(--bg2)] text-[var(--mute)] hover:text-[#b91c1c] dark:hover:text-[#f08a6b] cursor-pointer transition-colors"
+                                title={t.delete}
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </button>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                ) : (
+                  <div className="py-7 text-center text-[15px] text-[var(--mute)]">
+                    {language === 'en' ? 'Nothing found.' : 'کوئی اندراج نہیں ملا۔'}
+                  </div>
+                )}
+              </div>
+            </div>
           )}
 
           {/* 5. INVENTORY TAB */}
           {activeTab === 'inventory' && (
-            <motion.div
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.25 }}
-              className="space-y-4"
-            >
-              <div className="flex flex-col sm:flex-row gap-3 justify-between sm:items-center">
-                <div className="relative flex-1 min-w-0">
-                  <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+            <div className="space-y-5">
+              <div className="flex items-center justify-between gap-3 flex-wrap">
+                <div>
+                  <h1 className="text-[26px] sm:text-[30px] leading-[1.25] font-bold tracking-[-0.02em] text-[var(--ink)]">
+                    {language === 'en' ? 'Inventory' : 'اسٹاک'}
+                  </h1>
+                  <p className="text-[16px] text-[var(--mute)] mt-1">
+                    {language === 'en' ? 'Stock levels at a glance.' : 'اسٹاک کی مقدار اور قیمتیں۔'}
+                  </p>
+                </div>
+                <button
+                  id="add-stock-btn"
+                  type="button"
+                  onClick={() => setActiveModal('inventory')}
+                  className="px-5 py-3 rounded-[12px] bg-[var(--gold)] text-[var(--gi)] font-semibold text-[15.5px] cursor-pointer hover:brightness-105 transition-all"
+                >
+                  + {t.addStockItem}
+                </button>
+              </div>
+
+              <div className="bg-[var(--card)] border border-[var(--line)] rounded-[18px] p-5 sm:p-[26px]">
+                <div className="flex gap-3 mb-[18px] flex-wrap">
                   <input
                     type="text"
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
-                    placeholder="Search stock by SKU, category or product name..."
-                    className="w-full ltr:pl-10 rtl:pr-10 ltr:pr-4 rtl:pl-4 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-[#059669]"
+                    placeholder={language === 'en' ? 'Search inventory' : 'اسٹاک تلاش کریں'}
+                    className="flex-1 min-w-[200px] px-4 py-[13px] rounded-[12px] border border-[var(--line)] bg-[var(--bg)] text-[16px] text-[var(--ink)] placeholder-[var(--mute)] focus:outline-none focus:border-[var(--gold)]"
                   />
-                </div>
-                
-                <div className="flex flex-col xs:flex-row sm:flex-row items-stretch sm:items-center gap-2">
                   <select
                     value={filterOption}
                     onChange={(e) => setFilterOption(e.target.value)}
-                    className="px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-xs font-extrabold text-slate-700 dark:text-zinc-300 focus:outline-none"
+                    className="sm:w-52 px-4 py-[13px] rounded-[12px] border border-[var(--line)] bg-[var(--bg)] text-[15.5px] text-[var(--ink)] focus:outline-none focus:border-[var(--gold)]"
                   >
-                    <option value="all"> {language === 'en' ? 'All Stock (سب)' : 'سب اسٹاک اشیاء'} </option>
-                    <option value="low-stock"> ⚠️ {language === 'en' ? 'Low Stock Warnings' : 'کم اسٹاک کی نشان دہی'} </option>
+                    <option value="all">{language === 'en' ? 'All items' : 'تمام اشیاء'}</option>
+                    <option value="low-stock">{language === 'en' ? 'Low stock only' : 'صرف کم اسٹاک'}</option>
                   </select>
-
-                  <button
-                    id="add-stock-btn"
-                    onClick={() => setActiveModal('inventory')}
-                    className="flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-xl bg-meezan-btn text-white font-black text-xs cursor-pointer shadow-sm transition-all"
-                  >
-                    <Plus className="h-4 w-4 stroke-[3] text-[#D4AF37]" />
-                    <span className="uppercase tracking-wider">{t.addStockItem}</span>
-                  </button>
-                </div>
-              </div>
-
-              {/* Stock directory: Mobile Cards (< md) + Desktop Table (md+) */}
-              <div className="bg-white dark:bg-zinc-900 border border-slate-200/80 dark:border-zinc-800 rounded-2xl overflow-hidden shadow-xs">
-                {/* Mobile Card List */}
-                <div className="md:hidden divide-y divide-slate-100 dark:divide-zinc-800/80">
-                  {getFilteredInventory().length > 0 ? (
-                    getFilteredInventory().map((itm) => {
-                      const isAlert = itm.quantity <= itm.minQuantity;
-                      return (
-                        <div key={itm.id} className="p-4 space-y-2.5">
-                          <div className="flex items-start justify-between gap-2">
-                            <div className="min-w-0">
-                              <p className="font-extrabold text-sm text-slate-900 dark:text-white break-words">{itm.name}</p>
-                              <p className="text-[11px] text-slate-400 font-mono mt-0.5">
-                                SKU: {itm.sku} • {itm.category}
-                              </p>
-                            </div>
-                            <button
-                              id={`del-inv-mob-${itm.id}`}
-                              onClick={() => handleDeleteStock(itm.id)}
-                              className="p-1.5 rounded-lg hover:bg-red-50 dark:hover:bg-red-950/30 text-slate-400 hover:text-red-600 shrink-0 cursor-pointer"
-                            >
-                              <Trash2 className="h-3.5 w-3.5" />
-                            </button>
-                          </div>
-
-                          <div className="grid grid-cols-3 gap-2 pt-2 border-t border-slate-100 dark:border-zinc-800/60 text-xs">
-                            <div>
-                              <span className="block text-[10px] text-slate-400 uppercase font-bold">{t.purchasePrice}</span>
-                              <span className="font-mono font-bold text-slate-600 dark:text-zinc-300">Rs {itm.purchasePrice.toLocaleString()}</span>
-                            </div>
-                            <div>
-                              <span className="block text-[10px] text-slate-400 uppercase font-bold">{t.sellPrice}</span>
-                              <span className="font-mono font-black text-[#059669]">Rs {itm.sellPrice.toLocaleString()}</span>
-                            </div>
-                            <div className="text-right">
-                              <span className="block text-[10px] text-slate-400 uppercase font-bold">{t.quantity}</span>
-                              <span className={`inline-block font-mono font-black text-xs px-2 py-0.5 rounded-full ${
-                                isAlert
-                                  ? 'bg-red-100 text-red-800 dark:bg-red-950/40 dark:text-red-400'
-                                  : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-400'
-                              }`}>
-                                {itm.quantity} {itm.unit}
-                              </span>
-                            </div>
-                          </div>
-                        </div>
-                      );
-                    })
-                  ) : (
-                    <div className="text-center py-10 px-4 text-xs text-slate-400 font-bold">
-                      🔍 No inventory stock lines match filter options.
-                    </div>
-                  )}
                 </div>
 
-                {/* Desktop/Tablet Table */}
-                <div className="hidden md:block overflow-x-auto">
-                  <table className="w-full text-left border-collapse">
-                    <thead>
-                      <tr className="border-b border-slate-100 dark:border-zinc-800 bg-slate-50/70 dark:bg-zinc-900 text-slate-400 text-[10px] uppercase font-black tracking-wider">
-                        <th className="py-3 px-4">{language === 'en' ? 'Product Detail' : 'سامان کی معلومات'}</th>
-                        <th className="py-3 px-4">{t.category}</th>
-                        <th className="py-3 px-4 text-right">{t.purchasePrice}</th>
-                        <th className="py-3 px-4 text-right">{t.sellPrice}</th>
-                        <th className="py-3 px-4 text-right">{t.quantity}</th>
-                        <th className="py-3 px-4 text-center">{t.actions}</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {getFilteredInventory().length > 0 ? (
-                        getFilteredInventory().map((itm) => {
+                {getFilteredInventory().length > 0 ? (
+                  <div className="overflow-x-auto">
+                    <table className="w-full border-collapse mz-table">
+                      <thead>
+                        <tr className="text-[13px] font-semibold uppercase tracking-[0.06em] text-[var(--mute)] text-start">
+                          <th className="pb-3.5 px-3.5 ps-0">{language === 'en' ? 'Item' : 'نام'}</th>
+                          <th className="pb-3.5 px-3.5">SKU</th>
+                          <th className="pb-3.5 px-3.5">{language === 'en' ? 'Stock' : 'مقدار'}</th>
+                          <th className="pb-3.5 px-3.5">{language === 'en' ? 'Price' : 'قیمت'}</th>
+                          <th className="pb-3.5 px-3.5">{language === 'en' ? 'Status' : 'حالت'}</th>
+                          <th className="pb-3.5 px-3.5 text-end">{t.actions}</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {getFilteredInventory().map((itm) => {
                           const isAlert = itm.quantity <= itm.minQuantity;
+                          const capacityRef = Math.max((Number(itm.minQuantity) || 1) * 3, Number(itm.quantity) || 0, 10);
+                          const fillPct = Math.min(100, Math.max(6, Math.round(((Number(itm.quantity) || 0) / capacityRef) * 100)));
                           return (
-                            <tr key={itm.id} className="border-b border-slate-100 dark:border-zinc-800/80 text-sm hover:bg-emerald-50/20 dark:hover:bg-zinc-800/30">
-                              <td className="py-4 px-4 font-extrabold text-slate-800 dark:text-zinc-200">
-                                <div>{itm.name}</div>
-                                <div className="text-[10px] text-slate-400 mt-0.5 font-mono">SKU: {itm.sku}</div>
+                            <tr key={itm.id} className="border-t border-[var(--line)] text-[15.5px]">
+                              <td data-label={language === 'en' ? 'Item' : 'نام'} className="py-[17px] px-3.5 ps-0 font-semibold text-[var(--ink)]">
+                                {itm.name}
                               </td>
-                              <td className="py-4 px-4 text-xs font-bold text-slate-500">{itm.category}</td>
-                              <td className="py-4 px-4 font-mono text-right text-slate-500">Rs {itm.purchasePrice.toLocaleString()}</td>
-                              <td className="py-4 px-4 font-mono text-right font-black text-[#059669]">Rs {itm.sellPrice.toLocaleString()}</td>
-                              <td className="py-4 px-4 text-right">
-                                <span className={`inline-block font-mono font-black text-sm px-2.5 py-1 rounded-full ${
-                                  isAlert 
-                                    ? 'bg-red-100 text-red-800 dark:bg-red-950/40 dark:text-red-400' 
-                                    : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-400'
-                                }`}>
-                                  {itm.quantity} {itm.unit}
+                              <td data-label="SKU" className="py-[17px] px-3.5 text-[var(--mute)]">{itm.sku}</td>
+                              <td data-label={language === 'en' ? 'Stock' : 'مقدار'} className="py-[17px] px-3.5 font-medium text-[var(--ink)] tabular-nums min-w-[160px]">
+                                <div className="flex items-center justify-between gap-2 mb-1.5">
+                                  <span>{itm.quantity} {itm.unit}</span>
+                                  <span className="text-[12px] text-[var(--mute)]">
+                                    {language === 'en' ? `Min ${itm.minQuantity}` : `کم از کم ${itm.minQuantity}`}
+                                  </span>
+                                </div>
+                                <div className="h-2 w-full rounded-full bg-[var(--bg2)] border border-[var(--line)] overflow-hidden">
+                                  <div
+                                    className={`h-full rounded-full transition-all duration-300 ${
+                                      isAlert ? 'bg-[#b91c1c] dark:bg-[#f08a6b]' : 'bg-[var(--good)]'
+                                    }`}
+                                    style={{ width: `${fillPct}%` }}
+                                  />
+                                </div>
+                              </td>
+                              <td data-label={language === 'en' ? 'Price' : 'قیمت'} className="py-[17px] px-3.5 font-semibold text-[var(--ink)] tabular-nums">
+                                Rs {itm.sellPrice.toLocaleString()}
+                              </td>
+                              <td data-label={language === 'en' ? 'Status' : 'حالت'} className="py-[17px] px-3.5">
+                                <span
+                                  className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[13.5px] font-semibold ${
+                                    isAlert
+                                      ? 'text-[#b91c1c] dark:text-[#f08a6b] bg-[#b91c1c]/10 dark:bg-[#f08a6b]/14'
+                                      : 'text-[var(--good)] bg-[var(--good)]/12'
+                                  }`}
+                                >
+                                  {isAlert && <AlertTriangle className="h-3.5 w-3.5 shrink-0" />}
+                                  {isAlert
+                                    ? language === 'en'
+                                      ? 'Low stock'
+                                      : 'کم اسٹاک'
+                                    : language === 'en'
+                                      ? 'In stock'
+                                      : 'موجود ہے'}
                                 </span>
-                                {isAlert && (
-                                  <span className="block text-[8px] uppercase font-bold text-red-500 mt-1">⚠️ {t.lowStock}</span>
-                                )}
                               </td>
-                              <td className="py-4 px-4 text-center">
+                              <td data-label={t.actions} className="py-[17px] px-3.5 text-end">
                                 <button
                                   id={`del-inv-${itm.id}`}
+                                  type="button"
                                   onClick={() => handleDeleteStock(itm.id)}
-                                  className="p-1.5 px-3 rounded-lg hover:bg-red-50 hover:text-red-600 text-slate-400 cursor-pointer"
+                                  className="p-2 rounded-[10px] hover:bg-[var(--bg2)] text-[var(--mute)] hover:text-[#b91c1c] dark:hover:text-[#f08a6b] cursor-pointer transition-colors"
+                                  title={t.delete}
                                 >
-                                  <Trash2 className="h-3.5 w-3.5" />
+                                  <Trash2 className="h-4 w-4" />
                                 </button>
                               </td>
                             </tr>
                           );
-                        })
-                      ) : (
-                        <tr>
-                          <td colSpan={6} className="text-center py-12 text-sm text-slate-400 font-bold">
-                            🔍 No inventory stock lines match filter options.
-                          </td>
-                        </tr>
-                      )}
-                    </tbody>
-                  </table>
-                </div>
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                ) : (
+                  <div className="py-7 text-center text-[15px] text-[var(--mute)]">
+                    {language === 'en' ? 'Nothing found.' : 'کوئی چیز نہیں ملی۔'}
+                  </div>
+                )}
               </div>
-            </motion.div>
+            </div>
           )}
 
-          {/* 6. INVOICES / SALES BUILDER TAB */}
+          {/* 6. INVOICES TAB */}
           {activeTab === 'invoices' && (
-            <motion.div
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.25 }}
-              className="space-y-4"
-            >
-              <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-3 bg-white dark:bg-zinc-900 border border-slate-200/80 dark:border-zinc-800 rounded-2xl p-4 shadow-xs">
-                <div className="min-w-0">
-                  <h3 className="text-sm font-black text-slate-800 dark:text-zinc-200">{t.invoices}</h3>
-                  <p className="text-[11px] text-slate-400 font-bold mt-0.5">{language === 'en' ? 'Click create invoice to generate printable client receipts & download bills.' : 'گاہکوں کا بل بنانے اور پرنٹ کرنے کے لیے بٹن دبائیں۔'}</p>
+            <div className="space-y-5">
+              <div className="flex items-center justify-between gap-3 flex-wrap">
+                <div>
+                  <h1 className="text-[26px] sm:text-[30px] leading-[1.25] font-bold tracking-[-0.02em] text-[var(--ink)]">
+                    {language === 'en' ? 'Invoices' : 'انوائسز'}
+                  </h1>
+                  <p className="text-[16px] text-[var(--mute)] mt-1">
+                    {language === 'en'
+                      ? 'Bills you have sent to customers.'
+                      : 'گاہکوں کو بھیجے گئے بلز اور رسیدیں۔'}
+                  </p>
                 </div>
                 <button
                   id="open-invoice-builder-btn"
+                  type="button"
                   onClick={() => setActiveModal('invoice')}
-                  className="w-full sm:w-auto flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-xl bg-meezan-btn text-white font-black text-xs cursor-pointer shadow-sm transition-all shrink-0"
+                  className="px-5 py-3 rounded-[12px] bg-[var(--gold)] text-[var(--gi)] font-semibold text-[15.5px] cursor-pointer hover:brightness-105 transition-all"
                 >
-                  <Plus className="h-4 w-4 stroke-[3] text-[#D4AF37]" />
-                  <span className="uppercase tracking-wider">{t.createInvoice}</span>
+                  + {t.createInvoice}
                 </button>
               </div>
 
-              {/* Invoices History: Mobile Cards (< md) + Desktop Table (md+) */}
-              <div className="bg-white dark:bg-zinc-900 border border-slate-200/80 dark:border-zinc-800 rounded-2xl overflow-hidden shadow-xs">
-                {/* Mobile Card List */}
-                <div className="md:hidden divide-y divide-slate-100 dark:divide-zinc-800/80">
-                  {invoices.length > 0 ? (
-                    invoices.map((inv) => (
-                      <div key={inv.id} className="p-4 flex items-center justify-between gap-3">
-                        <div className="min-w-0 flex-1 space-y-1">
-                          <div className="flex items-center gap-2 flex-wrap">
-                            <span className="font-mono font-bold text-xs text-[#064E3B] dark:text-emerald-300 bg-emerald-50 dark:bg-zinc-800 px-2 py-0.5 rounded-md">
-                              {inv.invoiceNumber}
-                            </span>
-                            <span className="font-mono text-[11px] text-slate-400">{inv.date}</span>
-                          </div>
-                          <p className="font-extrabold text-sm text-slate-900 dark:text-white truncate">{inv.customerName}</p>
-                          <p className="font-black font-mono text-sm text-payable-green dark:text-emerald-400 tabular-nums">
-                            Rs {inv.total.toLocaleString()}
-                          </p>
-                        </div>
-                        <button
-                          id={`view-inv-printer-mob-${inv.id}`}
-                          onClick={() => setSelectedInvoice(inv)}
-                          className="inline-flex items-center gap-1.5 text-xs font-black px-3.5 py-2 rounded-xl bg-meezan-btn text-white cursor-pointer shrink-0 shadow-2xs"
-                        >
-                          <Download className="h-3.5 w-3.5 text-[#D4AF37]" />
-                          <span>{t.downloadPdf}</span>
-                        </button>
-                      </div>
-                    ))
-                  ) : (
-                    <div className="text-center py-10 px-4 text-xs text-slate-400 font-bold">
-                      🧾 {t.noInvoices}
-                    </div>
-                  )}
-                </div>
-
-                {/* Desktop/Tablet Table */}
-                <div className="hidden md:block overflow-x-auto">
-                  <table className="w-full text-left border-collapse">
-                    <thead>
-                      <tr className="border-b border-slate-100 dark:border-zinc-800 bg-slate-50/70 dark:bg-zinc-900 text-slate-400 text-[10px] uppercase font-black tracking-wider">
-                        <th className="py-3 px-4">{t.invoiceNum}</th>
-                        <th className="py-3 px-4">{t.customerName}</th>
-                        <th className="py-3 px-4">{t.date}</th>
-                        <th className="py-3 px-4 text-right">{t.total}</th>
-                        <th className="py-3 px-4 text-center">{t.actions}</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {invoices.length > 0 ? (
-                        invoices.map((inv) => (
-                          <tr key={inv.id} className="border-b border-slate-100 dark:border-zinc-800/80 text-sm hover:bg-emerald-50/20 dark:hover:bg-zinc-800/30">
-                            <td className="py-4 px-4 font-mono font-bold text-slate-800 dark:text-zinc-200">
+              <div className="bg-[var(--card)] border border-[var(--line)] rounded-[18px] p-5 sm:p-[26px]">
+                {invoices.length > 0 ? (
+                  <div className="overflow-x-auto">
+                    <table className="w-full border-collapse mz-table">
+                      <thead>
+                        <tr className="text-[13px] font-semibold uppercase tracking-[0.06em] text-[var(--mute)] text-start">
+                          <th className="pb-3.5 px-3.5 ps-0">{t.invoiceNum}</th>
+                          <th className="pb-3.5 px-3.5">{t.customerName}</th>
+                          <th className="pb-3.5 px-3.5">{t.date}</th>
+                          <th className="pb-3.5 px-3.5">{t.total}</th>
+                          <th className="pb-3.5 px-3.5">{language === 'en' ? 'Status' : 'حالت'}</th>
+                          <th className="pb-3.5 px-3.5 text-end">{t.actions}</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {invoices.map((inv) => (
+                          <tr key={inv.id} className="border-t border-[var(--line)] text-[15.5px]">
+                            <td data-label={t.invoiceNum} className="py-[17px] px-3.5 ps-0 font-semibold text-[var(--ink)]">
                               {inv.invoiceNumber}
                             </td>
-                            <td className="py-4 px-4 font-extrabold text-slate-800 dark:text-zinc-300">
-                              {inv.customerName}
-                              <span className="block text-[8px] font-sans font-medium text-slate-400 mt-0.5">Checked-out by {inv.createdBy}</span>
+                            <td data-label={t.customerName} className="py-[17px] px-3.5 font-medium text-[var(--ink)]">{inv.customerName}</td>
+                            <td data-label={t.date} className="py-[17px] px-3.5 text-[var(--mute)] whitespace-nowrap">
+                              {inv.date}
                             </td>
-                            <td className="py-4 px-4 font-mono text-xs text-slate-400">{inv.date}</td>
-                            <td className="py-4 px-4 font-black font-mono text-right text-payable-green dark:text-emerald-400 tabular-nums">Rs {inv.total.toLocaleString()}</td>
-                            <td className="py-4 px-4 text-center">
+                            <td data-label={t.total} className="py-[17px] px-3.5 font-semibold text-[var(--ink)] tabular-nums whitespace-nowrap">
+                              {hideBalance ? 'Rs ••••' : `Rs ${inv.total.toLocaleString()}`}
+                            </td>
+                            <td data-label={language === 'en' ? 'Status' : 'حالت'} className="py-[17px] px-3.5">
+                              <span
+                                className={`inline-block px-3 py-1 rounded-full text-[13.5px] font-semibold ${
+                                  inv.isPaid
+                                    ? 'text-[var(--good)] bg-[var(--good)]/12'
+                                    : 'text-[var(--gold)] bg-[var(--gold)]/12'
+                                }`}
+                              >
+                                {inv.isPaid
+                                  ? language === 'en'
+                                    ? 'Paid'
+                                    : 'ادا شدہ'
+                                  : language === 'en'
+                                    ? 'Pending'
+                                    : 'باقی'}
+                              </span>
+                            </td>
+                            <td data-label={t.actions} className="py-[17px] px-3.5 text-end">
                               <button
                                 id={`view-inv-printer-${inv.id}`}
+                                type="button"
                                 onClick={() => setSelectedInvoice(inv)}
-                                className="inline-flex items-center gap-1.5 text-[11px] font-black px-3.5 py-1.5 rounded-xl bg-meezan-btn text-white cursor-pointer shadow-2xs"
+                                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-[12px] border border-[var(--line)] bg-[var(--bg2)] text-[var(--ink)] hover:border-[var(--gold)] font-semibold text-[14.5px] cursor-pointer transition-colors"
                               >
-                                <Download id={`inv-printer-${inv.id}`} className="h-3 w-3 text-[#D4AF37]" />
+                                <Download id={`inv-printer-${inv.id}`} className="h-4 w-4 text-[var(--good)]" />
                                 <span>{t.downloadPdf}</span>
                               </button>
                             </td>
                           </tr>
-                        ))
-                      ) : (
-                        <tr>
-                          <td colSpan={5} className="text-center py-12 text-sm text-slate-400 font-bold">
-                            🧾 {t.noInvoices}
-                          </td>
-                        </tr>
-                      )}
-                    </tbody>
-                  </table>
-                </div>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                ) : (
+                  <div className="py-7 text-center text-[15px] text-[var(--mute)]">
+                    {t.noInvoices}
+                  </div>
+                )}
               </div>
-            </motion.div>
+            </div>
+          )}
+
+          {/* 6B. RECEIVABLES TAB */}
+          {activeTab === 'receivables' && (
+            <div className="space-y-5">
+              <div className="flex items-center justify-between gap-3 flex-wrap">
+                <div>
+                  <h1 className="text-[26px] sm:text-[30px] leading-[1.25] font-bold tracking-[-0.02em] text-[var(--ink)]">
+                    {language === 'en' ? 'Receivables' : 'وصولیاں'}
+                  </h1>
+                  <p className="text-[16px] text-[var(--mute)] mt-1">
+                    {language === 'en'
+                      ? `Total outstanding: ${hideBalance ? 'Rs ••••' : `Rs ${(stats?.receivables || 0).toLocaleString()}`}`
+                      : `کل واجب الوصول رقم: ${hideBalance ? 'Rs ••••' : `Rs ${(stats?.receivables || 0).toLocaleString()}`}`}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setTxType('debit');
+                    setTxDesc(language === 'en' ? 'Payment received' : 'ادائیگی وصول');
+                    setActiveModal('transaction');
+                  }}
+                  className="px-5 py-3 rounded-[12px] bg-[var(--gold)] text-[var(--gi)] font-semibold text-[15.5px] cursor-pointer hover:brightness-105 transition-all"
+                >
+                  + {language === 'en' ? 'Record payment' : 'وصولی درج کریں'}
+                </button>
+              </div>
+
+              <DebtSummary
+                customers={customers}
+                suppliers={suppliers}
+                transactions={transactions}
+                lang={language}
+                getSingleSmsLink={getSingleSmsLink}
+                getWhatsAppLink={getWhatsAppLink}
+                onQuickRecordPayment={(customer) => {
+                  setTxCustId(customer.id);
+                  setTxAmount(String(customer.balance));
+                  setTxType('debit');
+                  setTxDesc(language === 'en' ? 'Payment received' : 'ادائیگی وصول');
+                  setActiveModal('transaction');
+                }}
+                onNavigateToAccount={(targetTab, accountName) => {
+                  setActiveTab(targetTab);
+                  if (targetTab === 'customers' && accountName) {
+                    const matched = customers.find((c) => c.name.toLowerCase() === accountName.toLowerCase());
+                    setSelectedCustomerId(matched ? matched.id : null);
+                  }
+                }}
+              />
+            </div>
+          )}
+
+          {/* 6C. PAYABLES TAB */}
+          {activeTab === 'payables' && (
+            <div className="space-y-5">
+              <div className="flex items-center justify-between gap-3 flex-wrap">
+                <div>
+                  <h1 className="text-[26px] sm:text-[30px] leading-[1.25] font-bold tracking-[-0.02em] text-[var(--ink)]">
+                    {language === 'en' ? 'Payables' : 'واجب الادا'}
+                  </h1>
+                  <p className="text-[16px] text-[var(--mute)] mt-1">
+                    {language === 'en'
+                      ? `Total supplier payables: ${hideBalance ? 'Rs ••••' : `Rs ${(stats?.payables || 0).toLocaleString()}`}`
+                      : `سپلائرز کو کل واجب الادا: ${hideBalance ? 'Rs ••••' : `Rs ${(stats?.payables || 0).toLocaleString()}`}`}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setActiveModal('supplier')}
+                  className="px-5 py-3 rounded-[12px] bg-[var(--gold)] text-[var(--gi)] font-semibold text-[15.5px] cursor-pointer hover:brightness-105 transition-all"
+                >
+                  + {t.addSupplier}
+                </button>
+              </div>
+
+              <div className="bg-[var(--card)] border border-[var(--line)] rounded-[18px] p-5 sm:p-[26px]">
+                {suppliers.filter((s) => s.balance > 0).length > 0 ? (
+                  <div className="overflow-x-auto">
+                    <table className="w-full border-collapse mz-table">
+                      <thead>
+                        <tr className="text-[13px] font-semibold uppercase tracking-[0.06em] text-[var(--mute)] text-start">
+                          <th className="pb-3.5 px-3.5 ps-0">{language === 'en' ? 'Supplier' : 'سپلائر'}</th>
+                          <th className="pb-3.5 px-3.5">{language === 'en' ? 'Phone' : 'فون'}</th>
+                          <th className="pb-3.5 px-3.5">{language === 'en' ? 'Payable' : 'واجب الادا'}</th>
+                          <th className="pb-3.5 px-3.5 text-end">{t.actions}</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {suppliers
+                          .filter((s) => s.balance > 0)
+                          .sort((a, b) => b.balance - a.balance)
+                          .map((s) => (
+                            <tr key={s.id} className="border-t border-[var(--line)] text-[15.5px]">
+                              <td data-label={language === 'en' ? 'Supplier' : 'سپلائر'} className="py-[17px] px-3.5 ps-0 font-semibold text-[var(--ink)]">{s.name}</td>
+                              <td data-label={language === 'en' ? 'Phone' : 'فون'} className="py-[17px] px-3.5 text-[var(--mute)]">{s.phone || '-'}</td>
+                              <td data-label={language === 'en' ? 'Payable' : 'واجب الادا'} className="py-[17px] px-3.5 font-semibold text-[var(--ink)] tabular-nums">
+                                {hideBalance ? 'Rs ••••' : `Rs ${s.balance.toLocaleString()}`}
+                              </td>
+                              <td data-label={t.actions} className="py-[17px] px-3.5 text-end">
+                                <button
+                                  type="button"
+                                  onClick={() => setActiveTab('suppliers')}
+                                  className="px-3.5 py-2 rounded-[12px] border border-[var(--line)] bg-[var(--bg2)] text-[var(--ink)] hover:border-[var(--gold)] font-semibold text-[14.5px] cursor-pointer transition-colors"
+                                >
+                                  {language === 'en' ? 'Manage' : 'انتظام'}
+                                </button>
+                              </td>
+                            </tr>
+                          ))}
+                      </tbody>
+                    </table>
+                  </div>
+                ) : (
+                  <div className="py-7 text-center text-[15px] text-[var(--mute)]">
+                    {language === 'en' ? 'All supplier balances are settled.' : 'تمام سپلائر کھاتے برابر ہیں۔'}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* 6D. STAFF MANAGEMENT TABS */}
+          {activeTab.startsWith('staff-') && (
+            <StaffManagement
+              user={user}
+              language={language}
+              activeTab={activeTab as StaffTab}
+              onNavigateTab={setActiveTab}
+              hideBalance={hideBalance}
+            />
           )}
 
           {/* 7. SETTINGS TAB */}
           {activeTab === 'settings' && (
-            <motion.div
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.25 }}
-              className="max-w-4xl space-y-5"
-            >
-              {/* Business & Profile Settings Card */}
-              <div className="bg-white dark:bg-zinc-900 border border-slate-200/80 dark:border-zinc-800 rounded-2xl p-5 sm:p-6 shadow-2xs">
-                <div className="flex items-center gap-3 pb-4 border-b border-slate-100 dark:border-zinc-800">
-                  <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-[#064E3B] to-[#059669] text-[#D4AF37] font-black text-base flex items-center justify-center shadow-xs">
-                    {user.name.slice(0, 2).toUpperCase()}
-                  </div>
-                  <div>
-                    <h2 className="text-base sm:text-lg font-black text-slate-900 dark:text-white">
-                      {language === 'en' ? 'Business & Profile Settings' : 'کاروبار اور پروفائل کی ترتیبات'}
-                    </h2>
-                    <p className="text-xs font-medium text-slate-500 dark:text-zinc-400">
-                      {user.email} • <span className="font-bold text-[#059669]">{user.role}</span>
-                    </p>
-                  </div>
-                </div>
+            <div className="space-y-5">
+              <div>
+                <h1 className="text-[26px] sm:text-[30px] leading-[1.25] font-bold tracking-[-0.02em] text-[var(--ink)]">
+                  {language === 'en' ? 'Settings' : 'ترتیبات'}
+                </h1>
+                <p className="text-[16px] text-[var(--mute)] mt-1">
+                  {user.email} · {user.role}
+                </p>
+              </div>
 
-                <form onSubmit={handleSaveSettings} className="mt-5 space-y-4">
+              <div className="bg-[var(--card)] border border-[var(--line)] rounded-[18px] p-5 sm:p-[26px]">
+                <h2 className="text-[20px] font-semibold text-[var(--ink)] mb-4">
+                  {language === 'en' ? 'Business profile' : 'کاروباری معلومات'}
+                </h2>
+
+                <form onSubmit={handleSaveSettings} className="space-y-4">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-zinc-400 mb-1.5">
-                        {language === 'en' ? 'Your Full Name' : 'آپ کا مکمل نام'}
+                      <label className="block text-[15px] text-[var(--mute)] mb-[7px]">
+                        {language === 'en' ? 'Your full name' : 'مکمل نام'}
                       </label>
                       <input
                         type="text"
                         required
                         value={settingsName}
                         onChange={(e) => setSettingsName(e.target.value)}
-                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-800/70 text-sm font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#059669]"
+                        className="w-full px-4 py-[13px] rounded-[12px] border border-[var(--line)] bg-[var(--bg)] text-[16px] text-[var(--ink)] focus:outline-none focus:border-[var(--gold)]"
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-zinc-400 mb-1.5">
-                        {language === 'en' ? 'Business / Shop Name' : 'کاروبار یا دکان کا نام'}
+                      <label className="block text-[15px] text-[var(--mute)] mb-[7px]">
+                        {language === 'en' ? 'Business name' : 'کاروبار کا نام'}
                       </label>
                       <input
                         type="text"
                         value={settingsBusiness}
                         onChange={(e) => setSettingsBusiness(e.target.value)}
                         placeholder={BRAND.name}
-                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-800/70 text-sm font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#059669]"
+                        className="w-full px-4 py-[13px] rounded-[12px] border border-[var(--line)] bg-[var(--bg)] text-[16px] text-[var(--ink)] focus:outline-none focus:border-[var(--gold)]"
                       />
                     </div>
                   </div>
@@ -4039,41 +3082,35 @@ export default function App() {
                     <button
                       type="submit"
                       disabled={isSavingSettings}
-                      className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-meezan-btn text-white text-xs font-black uppercase tracking-wider shadow-sm cursor-pointer disabled:opacity-50"
+                      className="px-5 py-3 rounded-[12px] bg-[var(--gold)] text-[var(--gi)] font-semibold text-[15.5px] cursor-pointer hover:brightness-105 transition-all disabled:opacity-50"
                     >
-                      <CheckCircle2 className="h-4 w-4 text-[#D4AF37]" />
-                      <span>
-                        {isSavingSettings
-                          ? language === 'en'
-                            ? 'Saving...'
-                            : 'محفوظ ہو رہا ہے...'
-                          : language === 'en'
-                            ? 'Save Changes'
-                            : 'تبدیلیاں محفوظ کریں'}
-                      </span>
+                      {isSavingSettings
+                        ? language === 'en'
+                          ? 'Saving...'
+                          : 'محفوظ ہو رہا ہے...'
+                        : language === 'en'
+                          ? 'Save changes'
+                          : 'تبدیلیاں محفوظ کریں'}
                     </button>
                   </div>
                 </form>
               </div>
 
-              {/* Data, Backups & Account Session */}
-              <div className="bg-white dark:bg-zinc-900 border border-slate-200/80 dark:border-zinc-800 rounded-2xl p-5 sm:p-6 shadow-2xs space-y-4">
-                <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white">
-                  {language === 'en' ? 'Data Protection & Session' : 'ڈیٹا بیک اپ اور اکاؤنٹ'}
-                </h3>
+              <div className="bg-[var(--card)] border border-[var(--line)] rounded-[18px] p-5 sm:p-[26px] space-y-4">
+                <h2 className="text-[20px] font-semibold text-[var(--ink)]">
+                  {language === 'en' ? 'Backups and exports' : 'بیک اپ اور ایکسپورٹ'}
+                </h2>
 
                 <div className="flex flex-wrap items-center gap-3">
                   {user.role === 'Owner' && (
                     <button
                       type="button"
                       onClick={() => setActiveModal('backups')}
-                      className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-800 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 text-xs font-extrabold text-slate-700 dark:text-zinc-200 cursor-pointer transition-colors"
+                      className="inline-flex items-center gap-2 px-5 py-3 rounded-[12px] border border-[var(--line)] bg-[var(--bg2)] text-[var(--ink)] hover:border-[var(--gold)] text-[15.5px] font-semibold cursor-pointer transition-colors"
                     >
-                      <Database className="h-4 w-4 text-[#059669]" />
+                      <Database className="h-4 w-4 text-[var(--good)]" />
                       <span>
-                        {language === 'en'
-                          ? 'Google Drive & Excel Backups'
-                          : 'گوگل ڈرائیو اور ایکسل بیک اپ'}
+                        {language === 'en' ? 'Google Drive & Excel Backups' : 'گوگل ڈرائیو اور ایکسل بیک اپ'}
                       </span>
                     </button>
                   )}
@@ -4081,39 +3118,40 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => handleDownloadLocalExcel('complete')}
-                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-800 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 text-xs font-extrabold text-slate-700 dark:text-zinc-200 cursor-pointer transition-colors"
+                    className="inline-flex items-center gap-2 px-5 py-3 rounded-[12px] border border-[var(--line)] bg-[var(--bg2)] text-[var(--ink)] hover:border-[var(--gold)] text-[15.5px] font-semibold cursor-pointer transition-colors"
                   >
-                    <FileSpreadsheet className="h-4 w-4 text-[#059669]" />
+                    <FileSpreadsheet className="h-4 w-4 text-[var(--good)]" />
                     <span>
-                      {language === 'en'
-                        ? 'Download Full Backup (.xlsx)'
-                        : 'مکمل ایکسل بیک اپ (.xlsx)'}
+                      {language === 'en' ? 'Download Excel (.xlsx)' : 'ایکسل بیک اپ (.xlsx)'}
                     </span>
                   </button>
 
                   <button
                     type="button"
                     onClick={handleManualExport}
-                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-800 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 text-xs font-extrabold text-slate-700 dark:text-zinc-200 cursor-pointer transition-colors"
+                    className="inline-flex items-center gap-2 px-5 py-3 rounded-[12px] border border-[var(--line)] bg-[var(--bg2)] text-[var(--ink)] hover:border-[var(--gold)] text-[15.5px] font-semibold cursor-pointer transition-colors"
                   >
-                    <Download className="h-4 w-4 text-[#059669]" />
+                    <Download className="h-4 w-4 text-[var(--good)]" />
                     <span>{t.exportJson}</span>
                   </button>
 
                   <button
                     type="button"
                     onClick={handleLogout}
-                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-red-200 dark:border-red-900/50 bg-red-50/70 dark:bg-red-950/30 hover:bg-red-100 text-xs font-extrabold text-red-600 dark:text-red-400 cursor-pointer transition-colors ltr:ml-auto rtl:mr-auto"
+                    className="inline-flex items-center gap-2 px-5 py-3 rounded-[12px] border border-[#b91c1c]/30 dark:border-[#f08a6b]/30 bg-[#b91c1c]/10 dark:bg-[#f08a6b]/12 text-[15.5px] font-semibold text-[#b91c1c] dark:text-[#f08a6b] cursor-pointer transition-colors ms-auto"
                   >
                     <LogOut className="h-4 w-4" />
-                    <span>{t.logout}</span>
+                    <span>{language === 'en' ? 'Sign out' : t.logout}</span>
                   </button>
                 </div>
               </div>
-            </motion.div>
+            </div>
           )}
 
-        </main>
+              </motion.div>
+            </AnimatePresence>
+          </main>
+        </div>
       </div>
 
       {/* ==================== DRAWERS & MODALS BACKDROPS ==================== */}
@@ -4131,59 +3169,59 @@ export default function App() {
 
       {/* CUSTOMER DRAWER */}
       {activeModal === 'customer' && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex justify-center items-center p-3 sm:p-4 overflow-y-auto">
+        <div className="fixed inset-0 z-50 bg-black/65 backdrop-blur-xs flex justify-center items-center p-3 sm:p-4 overflow-y-auto">
           <motion.div
-            initial={{ opacity: 0, scale: 0.96, y: 12 }}
+            initial={prefersReducedMotion ? false : { opacity: 0, scale: 0.96, y: 12 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            className="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-2xl w-full max-w-md p-4 sm:p-6 shadow-2xl relative my-auto max-h-[92vh] overflow-y-auto"
+            className="bg-[var(--card)] border border-[var(--line)] rounded-[18px] w-full max-w-md p-5 sm:p-6 shadow-2xl relative my-auto max-h-[92vh] overflow-y-auto"
           >
             <button
               id="close-cust-modal"
               onClick={() => setActiveModal(null)}
-              className="absolute top-4 right-4 text-slate-400 hover:text-slate-600 transition-colors cursor-pointer"
+              className="absolute top-4 end-4 text-[var(--mute)] hover:text-[var(--ink)] transition-colors cursor-pointer"
             >
               <X className="h-5 w-5" />
             </button>
-            <h3 className="text-base font-bold text-slate-900 dark:text-white mb-4 pr-6">{t.addCustomer}</h3>
+            <h3 className="text-base font-bold text-[var(--ink)] mb-4 pe-6">{t.addCustomer}</h3>
 
             <form onSubmit={handleAddCustomer} className="space-y-4">
               <div>
-                <label className="block text-xs uppercase tracking-wider text-slate-400 font-bold mb-1">{t.customerName} *</label>
+                <label className="block text-xs uppercase tracking-wider text-[var(--mute)] font-bold mb-1.5">{t.customerName} *</label>
                 <input
                   type="text"
                   required
                   value={custName}
                   onChange={(e) => setCustName(e.target.value)}
                   placeholder={t.customerName}
-                  className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-900 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#059669]"
+                  className="w-full px-3.5 py-2.5 text-[16px] rounded-xl border border-[var(--line)] bg-[var(--bg)] text-[var(--ink)] placeholder-[var(--mute)] focus:outline-none focus:border-[var(--gold)]"
                 />
               </div>
 
               <div>
-                <label className="block text-xs uppercase tracking-wider text-slate-400 font-bold mb-1">{t.phone} *</label>
+                <label className="block text-xs uppercase tracking-wider text-[var(--mute)] font-bold mb-1.5">{t.phone} *</label>
                 <input
                   type="text"
                   required
                   value={custPhone}
                   onChange={(e) => setCustPhone(e.target.value)}
                   placeholder="+92"
-                  className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-900 text-slate-900 dark:text-white focus:outline-none"
+                  className="w-full px-3.5 py-2.5 text-[16px] rounded-xl border border-[var(--line)] bg-[var(--bg)] text-[var(--ink)] placeholder-[var(--mute)] focus:outline-none focus:border-[var(--gold)]"
                 />
               </div>
 
               <div>
-                <label className="block text-xs uppercase tracking-wider text-slate-400 font-bold mb-1">{t.email}</label>
+                <label className="block text-xs uppercase tracking-wider text-[var(--mute)] font-bold mb-1.5">{t.email}</label>
                 <input
                   type="email"
                   value={custEmail}
                   onChange={(e) => setCustEmail(e.target.value)}
                   placeholder={t.email}
-                  className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-900 text-slate-900 dark:text-white focus:outline-none font-sans"
+                  className="w-full px-3.5 py-2.5 text-[16px] rounded-xl border border-[var(--line)] bg-[var(--bg)] text-[var(--ink)] placeholder-[var(--mute)] focus:outline-none focus:border-[var(--gold)] font-sans"
                 />
               </div>
 
               <div>
-                <label className="block text-xs uppercase tracking-wider text-slate-400 font-bold mb-1">
+                <label className="block text-xs uppercase tracking-wider text-[var(--mute)] font-bold mb-1.5">
                   {language === 'en' ? 'Address' : 'پتہ'}
                 </label>
                 <input
@@ -4191,12 +3229,12 @@ export default function App() {
                   value={custAddress}
                   onChange={(e) => setCustAddress(e.target.value)}
                   placeholder={language === 'en' ? 'Shop / Street / City Address' : 'دکان یا شہر کا پتہ'}
-                  className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-900 text-slate-900 dark:text-white focus:outline-none font-sans"
+                  className="w-full px-3.5 py-2.5 text-[16px] rounded-xl border border-[var(--line)] bg-[var(--bg)] text-[var(--ink)] placeholder-[var(--mute)] focus:outline-none focus:border-[var(--gold)] font-sans"
                 />
               </div>
 
               <div>
-                <label className="block text-xs uppercase tracking-wider text-slate-400 font-bold mb-1">
+                <label className="block text-xs uppercase tracking-wider text-[var(--mute)] font-bold mb-1.5">
                   {t.initialBalance} ({language === 'en' ? 'Pos if they owe us, Neg if they paid advanced' : 'مثبت اگر ادھار لینا ہے، منفی اگر پیسے پیشگی آئے'})
                 </label>
                 <input
@@ -4204,7 +3242,7 @@ export default function App() {
                   value={custBalance}
                   onChange={(e) => setCustBalance(e.target.value)}
                   placeholder="0"
-                  className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-900 text-slate-900 dark:text-white focus:outline-none font-mono"
+                  className="w-full px-3.5 py-2.5 text-[16px] rounded-xl border border-[var(--line)] bg-[var(--bg)] text-[var(--ink)] placeholder-[var(--mute)] focus:outline-none focus:border-[var(--gold)] font-mono"
                 />
               </div>
 
@@ -4212,14 +3250,14 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => setActiveModal(null)}
-                  className="w-full sm:w-auto px-4 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-800 text-xs font-semibold text-slate-500 cursor-pointer"
+                  className="w-full sm:w-auto px-4 py-2.5 rounded-xl border border-[var(--line)] bg-[var(--bg2)] text-xs font-semibold text-[var(--mute)] hover:text-[var(--ink)] cursor-pointer transition-colors"
                 >
                   {t.cancel}
                 </button>
                 <button
                   id="save-new-customer"
                   type="submit"
-                  className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-meezan-btn text-white text-xs font-black cursor-pointer"
+                  className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-[var(--gold)] text-[var(--gi)] text-xs font-bold cursor-pointer hover:brightness-105 transition-all"
                 >
                   <span className="uppercase tracking-wider">{t.save}</span>
                 </button>
@@ -4231,59 +3269,59 @@ export default function App() {
 
       {/* SUPPLIER DRAWER */}
       {activeModal === 'supplier' && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex justify-center items-center p-3 sm:p-4 overflow-y-auto">
+        <div className="fixed inset-0 z-50 bg-black/65 backdrop-blur-xs flex justify-center items-center p-3 sm:p-4 overflow-y-auto">
           <motion.div
-            initial={{ opacity: 0, scale: 0.96, y: 12 }}
+            initial={prefersReducedMotion ? false : { opacity: 0, scale: 0.96, y: 12 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            className="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-2xl w-full max-w-md p-4 sm:p-6 shadow-2xl relative my-auto max-h-[92vh] overflow-y-auto"
+            className="bg-[var(--card)] border border-[var(--line)] rounded-[18px] w-full max-w-md p-5 sm:p-6 shadow-2xl relative my-auto max-h-[92vh] overflow-y-auto"
           >
             <button
               id="close-supp-modal"
               onClick={() => setActiveModal(null)}
-              className="absolute top-4 right-4 text-slate-400 hover:text-slate-600 cursor-pointer"
+              className="absolute top-4 end-4 text-[var(--mute)] hover:text-[var(--ink)] cursor-pointer transition-colors"
             >
               <X className="h-5 w-5" />
             </button>
-            <h3 className="text-base font-bold text-slate-900 dark:text-white mb-4 pr-6">{t.addSupplier}</h3>
+            <h3 className="text-base font-bold text-[var(--ink)] mb-4 pe-6">{t.addSupplier}</h3>
 
             <form onSubmit={handleAddSupplier} className="space-y-4">
               <div>
-                <label className="block text-xs uppercase tracking-wider text-slate-400 font-bold mb-1">{t.supplierName} *</label>
+                <label className="block text-xs uppercase tracking-wider text-[var(--mute)] font-bold mb-1.5">{t.supplierName} *</label>
                 <input
                   type="text"
                   required
                   value={suppName}
                   onChange={(e) => setSuppName(e.target.value)}
                   placeholder={t.supplierName}
-                  className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-900 text-slate-900 dark:text-white focus:outline-none"
+                  className="w-full px-3.5 py-2.5 text-[16px] rounded-xl border border-[var(--line)] bg-[var(--bg)] text-[var(--ink)] placeholder-[var(--mute)] focus:outline-none focus:border-[var(--gold)]"
                 />
               </div>
 
               <div>
-                <label className="block text-xs uppercase tracking-wider text-slate-400 font-bold mb-1">{t.phone} *</label>
+                <label className="block text-xs uppercase tracking-wider text-[var(--mute)] font-bold mb-1.5">{t.phone} *</label>
                 <input
                   type="text"
                   required
                   value={suppPhone}
                   onChange={(e) => setSuppPhone(e.target.value)}
                   placeholder="+92"
-                  className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-900 text-slate-900 dark:text-white focus:outline-none"
+                  className="w-full px-3.5 py-2.5 text-[16px] rounded-xl border border-[var(--line)] bg-[var(--bg)] text-[var(--ink)] placeholder-[var(--mute)] focus:outline-none focus:border-[var(--gold)]"
                 />
               </div>
 
               <div>
-                <label className="block text-xs uppercase tracking-wider text-slate-400 font-bold mb-1">{t.email}</label>
+                <label className="block text-xs uppercase tracking-wider text-[var(--mute)] font-bold mb-1.5">{t.email}</label>
                 <input
                   type="email"
                   value={suppEmail}
                   onChange={(e) => setSuppEmail(e.target.value)}
                   placeholder={t.email}
-                  className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-900 text-slate-900 dark:text-white focus:outline-none"
+                  className="w-full px-3.5 py-2.5 text-[16px] rounded-xl border border-[var(--line)] bg-[var(--bg)] text-[var(--ink)] placeholder-[var(--mute)] focus:outline-none focus:border-[var(--gold)]"
                 />
               </div>
 
               <div>
-                <label className="block text-xs uppercase tracking-wider text-slate-400 font-bold mb-1">
+                <label className="block text-xs uppercase tracking-wider text-[var(--mute)] font-bold mb-1.5">
                   {language === 'en' ? 'Address' : 'پتہ'}
                 </label>
                 <input
@@ -4291,12 +3329,12 @@ export default function App() {
                   value={suppAddress}
                   onChange={(e) => setSuppAddress(e.target.value)}
                   placeholder={language === 'en' ? 'Warehouse / Market / City Address' : 'مارکیٹ یا شہر کا پتہ'}
-                  className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-900 text-slate-900 dark:text-white focus:outline-none"
+                  className="w-full px-3.5 py-2.5 text-[16px] rounded-xl border border-[var(--line)] bg-[var(--bg)] text-[var(--ink)] placeholder-[var(--mute)] focus:outline-none focus:border-[var(--gold)]"
                 />
               </div>
 
               <div>
-                <label className="block text-xs uppercase tracking-wider text-slate-400 font-bold mb-1">
+                <label className="block text-xs uppercase tracking-wider text-[var(--mute)] font-bold mb-1.5">
                   {t.initialBalance} ({language === 'en' ? 'Pos if we owe them Payable, Neg if we paid advance' : 'مثبت اگر ہم نے دکان کے پیسے دینے ہیں، منفی اگر پیشگی رقم گئی'})
                 </label>
                 <input
@@ -4304,7 +3342,7 @@ export default function App() {
                   value={suppBalance}
                   onChange={(e) => setSuppBalance(e.target.value)}
                   placeholder="0"
-                  className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-900 text-slate-900 dark:text-white focus:outline-none font-mono"
+                  className="w-full px-3.5 py-2.5 text-[16px] rounded-xl border border-[var(--line)] bg-[var(--bg)] text-[var(--ink)] placeholder-[var(--mute)] focus:outline-none focus:border-[var(--gold)] font-mono"
                 />
               </div>
 
@@ -4312,14 +3350,14 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => setActiveModal(null)}
-                  className="w-full sm:w-auto px-4 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-800 text-xs font-semibold text-slate-500 cursor-pointer"
+                  className="w-full sm:w-auto px-4 py-2.5 rounded-xl border border-[var(--line)] bg-[var(--bg2)] text-xs font-semibold text-[var(--mute)] hover:text-[var(--ink)] cursor-pointer transition-colors"
                 >
                   {t.cancel}
                 </button>
                 <button
                   id="save-supplier-btn"
                   type="submit"
-                  className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-meezan-btn text-white text-xs font-black cursor-pointer"
+                  className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-[var(--gold)] text-[var(--gi)] text-xs font-bold cursor-pointer hover:brightness-105 transition-all"
                 >
                   <span className="uppercase tracking-wider">{t.save}</span>
                 </button>
@@ -4331,29 +3369,29 @@ export default function App() {
 
       {/* LEDGER TRANSACTION DRAWERS */}
       {activeModal === 'transaction' && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex justify-center items-center p-3 sm:p-4 overflow-y-auto">
+        <div className="fixed inset-0 z-50 bg-black/65 backdrop-blur-xs flex justify-center items-center p-3 sm:p-4 overflow-y-auto">
           <motion.div
-            initial={{ opacity: 0, scale: 0.96, y: 12 }}
+            initial={prefersReducedMotion ? false : { opacity: 0, scale: 0.96, y: 12 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            className="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-2xl w-full max-w-md p-4 sm:p-6 shadow-2xl relative my-auto max-h-[92vh] overflow-y-auto"
+            className="bg-[var(--card)] border border-[var(--line)] rounded-[18px] w-full max-w-md p-5 sm:p-6 shadow-2xl relative my-auto max-h-[92vh] overflow-y-auto"
           >
             <button
               id="close-tx-modal"
               onClick={() => setActiveModal(null)}
-              className="absolute top-4 right-4 text-slate-400 hover:text-slate-600 cursor-pointer"
+              className="absolute top-4 end-4 text-[var(--mute)] hover:text-[var(--ink)] cursor-pointer transition-colors"
             >
               <X className="h-5 w-5" />
             </button>
-            <h3 className="text-base font-bold text-slate-900 dark:text-white mb-4 pr-6">{t.addTransaction}</h3>
+            <h3 className="text-base font-bold text-[var(--ink)] mb-4 pe-6">{t.addTransaction}</h3>
 
             <form onSubmit={handleAddTransaction} className="space-y-4">
               <div>
-                <label className="block text-xs uppercase tracking-wider text-slate-400 font-bold mb-1">{t.selectCustomer} *</label>
+                <label className="block text-xs uppercase tracking-wider text-[var(--mute)] font-bold mb-1.5">{t.selectCustomer} *</label>
                 <select
                   required
                   value={txCustId}
                   onChange={(e) => setTxCustId(e.target.value)}
-                  className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-900 text-slate-900 dark:text-white focus:outline-none"
+                  className="w-full px-3.5 py-2.5 text-[16px] rounded-xl border border-[var(--line)] bg-[var(--bg)] text-[var(--ink)] focus:outline-none focus:border-[var(--gold)]"
                 >
                   <option value="">-- Choose customer (گاہک منتخب کریں) --</option>
                   {customers.map(c => (
@@ -4363,7 +3401,7 @@ export default function App() {
               </div>
 
               <div>
-                <label className="block text-xs uppercase tracking-wider text-slate-400 font-bold mb-2">
+                <label className="block text-xs uppercase tracking-wider text-[var(--mute)] font-bold mb-2">
                   {language === 'en' ? 'Activity Type' : 'طریقہ لین دین'}
                 </label>
                 <div className="grid grid-cols-1 xs:grid-cols-2 sm:grid-cols-2 gap-2.5">
@@ -4372,14 +3410,14 @@ export default function App() {
                     type="button"
                     onClick={() => setTxType('credit')}
                     className={`p-3 rounded-xl border text-center transition-all flex flex-col items-center cursor-pointer ${
-                      txType === 'credit' 
-                        ? 'bg-amber-50 text-amber-800 border-amber-300 dark:bg-amber-950/40 dark:text-amber-400 ring-2 ring-amber-500 font-black' 
-                        : 'bg-white dark:bg-zinc-900 border-slate-200 dark:border-zinc-800 text-slate-600 dark:text-zinc-400'
+                      txType === 'credit'
+                        ? 'bg-[var(--gold)]/15 text-[var(--gold)] border-[var(--gold)] ring-1 ring-[var(--gold)] font-bold'
+                        : 'bg-[var(--bg)] border-[var(--line)] text-[var(--mute)] hover:text-[var(--ink)]'
                     }`}
                   >
-                    <ArrowUpRight className="h-5 w-5 mb-1 text-amber-600" />
+                    <ArrowUpRight className="h-5 w-5 mb-1 text-[var(--gold)]" />
                     <span className="text-xs">{t.gaveUdhaar}</span>
-                    <span className="text-[9px] text-slate-400 mt-0.5">{language === 'en' ? 'Gave Credit / Booked sale' : 'ادھار دیا'}</span>
+                    <span className="text-[10px] text-[var(--mute)] mt-0.5">{language === 'en' ? 'Gave Credit / Booked sale' : 'ادھار دیا'}</span>
                   </button>
 
                   <button
@@ -4387,38 +3425,38 @@ export default function App() {
                     type="button"
                     onClick={() => setTxType('debit')}
                     className={`p-3 rounded-xl border text-center transition-all flex flex-col items-center cursor-pointer ${
-                      txType === 'debit' 
-                        ? 'bg-emerald-50 text-emerald-800 border-emerald-300 dark:bg-emerald-950/40 dark:text-emerald-400 ring-2 ring-emerald-500 font-black' 
-                        : 'bg-white dark:bg-zinc-900 border-slate-200 dark:border-zinc-800 text-slate-600 dark:text-zinc-400'
+                      txType === 'debit'
+                        ? 'bg-[var(--good)]/15 text-[var(--good)] border-[var(--good)] ring-1 ring-[var(--good)] font-bold'
+                        : 'bg-[var(--bg)] border-[var(--line)] text-[var(--mute)] hover:text-[var(--ink)]'
                     }`}
                   >
-                    <ArrowDownLeft className="h-5 w-5 mb-1 text-emerald-600" />
+                    <ArrowDownLeft className="h-5 w-5 mb-1 text-[var(--good)]" />
                     <span className="text-xs">{t.gotCash}</span>
-                    <span className="text-[9px] text-slate-400 mt-0.5">{language === 'en' ? 'Received Cash Payment' : 'رقم وصول ہوئی'}</span>
+                    <span className="text-[10px] text-[var(--mute)] mt-0.5">{language === 'en' ? 'Received Cash Payment' : 'رقم وصول ہوئی'}</span>
                   </button>
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs uppercase tracking-wider text-slate-400 font-bold mb-1">{t.amount} *</label>
+                  <label className="block text-xs uppercase tracking-wider text-[var(--mute)] font-bold mb-1.5">{t.amount} *</label>
                   <input
                     type="number"
                     required
                     value={txAmount}
                     onChange={(e) => setTxAmount(e.target.value)}
                     placeholder="0"
-                    className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-900 text-slate-900 dark:text-white focus:outline-none font-mono font-bold"
+                    className="w-full px-3.5 py-2.5 text-[16px] rounded-xl border border-[var(--line)] bg-[var(--bg)] text-[var(--ink)] placeholder-[var(--mute)] focus:outline-none focus:border-[var(--gold)] font-mono font-bold"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs uppercase tracking-wider text-slate-400 font-bold mb-1">{t.date}</label>
+                  <label className="block text-xs uppercase tracking-wider text-[var(--mute)] font-bold mb-1.5">{t.date}</label>
                   <input
                     type="date"
                     required
                     value={txDate}
                     onChange={(e) => setTxDate(e.target.value)}
-                    className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-900 text-slate-900 dark:text-white focus:outline-none font-mono"
+                    className="w-full px-3.5 py-2.5 text-[16px] rounded-xl border border-[var(--line)] bg-[var(--bg)] text-[var(--ink)] focus:outline-none focus:border-[var(--gold)] font-mono"
                   />
                 </div>
               </div>
@@ -4435,14 +3473,14 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => setActiveModal(null)}
-                  className="w-full sm:w-auto px-4 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-800 text-xs font-semibold text-slate-500 cursor-pointer"
+                  className="w-full sm:w-auto px-4 py-2.5 rounded-xl border border-[var(--line)] bg-[var(--bg2)] text-xs font-semibold text-[var(--mute)] hover:text-[var(--ink)] cursor-pointer transition-colors"
                 >
                   {t.cancel}
                 </button>
                 <button
                   id="submit-tx-btn-modal"
                   type="submit"
-                  className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-meezan-btn text-white text-xs font-black cursor-pointer"
+                  className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-[var(--gold)] text-[var(--gi)] text-xs font-bold cursor-pointer hover:brightness-105 transition-all"
                 >
                   <span className="uppercase tracking-wider">{t.save}</span>
                 </button>
@@ -4454,24 +3492,24 @@ export default function App() {
 
       {/* CASHBOOK ENTRY DRAWERS */}
       {activeModal === 'cashbook' && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex justify-center items-center p-3 sm:p-4 overflow-y-auto">
+        <div className="fixed inset-0 z-50 bg-black/65 backdrop-blur-xs flex justify-center items-center p-3 sm:p-4 overflow-y-auto">
           <motion.div
-            initial={{ opacity: 0, scale: 0.96, y: 12 }}
+            initial={prefersReducedMotion ? false : { opacity: 0, scale: 0.96, y: 12 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            className="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-2xl w-full max-w-md p-4 sm:p-6 shadow-2xl relative my-auto max-h-[92vh] overflow-y-auto"
+            className="bg-[var(--card)] border border-[var(--line)] rounded-[18px] w-full max-w-md p-5 sm:p-6 shadow-2xl relative my-auto max-h-[92vh] overflow-y-auto"
           >
             <button
               id="close-cash-modal"
               onClick={() => setActiveModal(null)}
-              className="absolute top-4 right-4 text-slate-400 hover:text-slate-600 cursor-pointer"
+              className="absolute top-4 end-4 text-[var(--mute)] hover:text-[var(--ink)] cursor-pointer transition-colors"
             >
               <X className="h-5 w-5" />
             </button>
-            <h3 className="text-base font-bold text-slate-900 dark:text-white mb-4 pr-6">{t.addCashEntry}</h3>
+            <h3 className="text-base font-bold text-[var(--ink)] mb-4 pe-6">{t.addCashEntry}</h3>
 
             <form onSubmit={handleAddCashEntry} className="space-y-4">
               <div>
-                <label className="block text-xs uppercase tracking-wider text-slate-400 font-bold mb-2">
+                <label className="block text-xs uppercase tracking-wider text-[var(--mute)] font-bold mb-2">
                   {language === 'en' ? 'Cash Flow Direction' : 'کیش آمدن یا جانا'}
                 </label>
                 <div className="grid grid-cols-2 gap-2.5">
@@ -4480,12 +3518,12 @@ export default function App() {
                     type="button"
                     onClick={() => { setCbType('cash-in'); setCbCategory('Sales'); }}
                     className={`p-3 rounded-xl border text-center transition-all flex flex-col items-center cursor-pointer ${
-                      cbType === 'cash-in' 
-                        ? 'bg-emerald-50 text-emerald-800 border-emerald-300 dark:bg-emerald-950/40 dark:text-emerald-400 ring-2 ring-emerald-500 font-black' 
-                        : 'bg-white dark:bg-zinc-900 border-slate-200 dark:border-zinc-800 text-slate-600 dark:text-zinc-400'
+                      cbType === 'cash-in'
+                        ? 'bg-[var(--good)]/15 text-[var(--good)] border-[var(--good)] ring-1 ring-[var(--good)] font-bold'
+                        : 'bg-[var(--bg)] border-[var(--line)] text-[var(--mute)] hover:text-[var(--ink)]'
                     }`}
                   >
-                    <ArrowDownLeft className="h-5 w-5 mb-1 text-emerald-600" />
+                    <ArrowDownLeft className="h-5 w-5 mb-1 text-[var(--good)]" />
                     <span className="text-xs">{t.cashIn}</span>
                   </button>
 
@@ -4494,12 +3532,12 @@ export default function App() {
                     type="button"
                     onClick={() => { setCbType('cash-out'); setCbCategory('Rent'); }}
                     className={`p-3 rounded-xl border text-center transition-all flex flex-col items-center cursor-pointer ${
-                      cbType === 'cash-out' 
-                        ? 'bg-red-50 text-red-800 border-red-300 dark:bg-rose-950/40 dark:text-rose-400 ring-2 ring-red-500 font-black' 
-                        : 'bg-white dark:bg-zinc-900 border-slate-200 dark:border-zinc-800 text-slate-600 dark:text-zinc-400'
+                      cbType === 'cash-out'
+                        ? 'bg-[#b91c1c]/12 dark:bg-[#f08a6b]/15 text-[#b91c1c] dark:text-[#f08a6b] border-[#b91c1c] dark:border-[#f08a6b] ring-1 ring-[#b91c1c] dark:ring-[#f08a6b] font-bold'
+                        : 'bg-[var(--bg)] border-[var(--line)] text-[var(--mute)] hover:text-[var(--ink)]'
                     }`}
                   >
-                    <ArrowUpRight className="h-5 w-5 mb-1 text-red-600" />
+                    <ArrowUpRight className="h-5 w-5 mb-1 text-[#b91c1c] dark:text-[#f08a6b]" />
                     <span className="text-xs">{t.cashOut}</span>
                   </button>
                 </div>
@@ -4507,23 +3545,23 @@ export default function App() {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs uppercase tracking-wider text-slate-400 font-bold mb-1">{t.amount} *</label>
+                  <label className="block text-xs uppercase tracking-wider text-[var(--mute)] font-bold mb-1.5">{t.amount} *</label>
                   <input
                     type="number"
                     required
                     value={cbAmount}
                     onChange={(e) => setCbAmount(e.target.value)}
                     placeholder="Rs"
-                    className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-900 text-slate-900 dark:text-white focus:outline-none font-mono"
+                    className="w-full px-3.5 py-2.5 text-[16px] rounded-xl border border-[var(--line)] bg-[var(--bg)] text-[var(--ink)] placeholder-[var(--mute)] focus:outline-none focus:border-[var(--gold)] font-mono"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs uppercase tracking-wider text-slate-400 font-bold mb-1">{t.category}</label>
+                  <label className="block text-xs uppercase tracking-wider text-[var(--mute)] font-bold mb-1.5">{t.category}</label>
                   {cbType === 'cash-in' ? (
                     <select
                       value={cbCategory}
                       onChange={(e) => setCbCategory(e.target.value)}
-                      className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-900 text-slate-900 dark:text-white focus:outline-none"
+                      className="w-full px-3.5 py-2.5 text-[15px] rounded-xl border border-[var(--line)] bg-[var(--bg)] text-[var(--ink)] focus:outline-none focus:border-[var(--gold)]"
                     >
                       <option value="Sales">Sales (نقد فروخت)</option>
                       <option value="Customer Payment">Customer Payment (بقایا وصولی)</option>
@@ -4534,7 +3572,7 @@ export default function App() {
                     <select
                       value={cbCategory}
                       onChange={(e) => setCbCategory(e.target.value)}
-                      className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-900 text-slate-900 dark:text-white focus:outline-none"
+                      className="w-full px-3.5 py-2.5 text-[15px] rounded-xl border border-[var(--line)] bg-[var(--bg)] text-[var(--ink)] focus:outline-none focus:border-[var(--gold)]"
                     >
                       <option value="Rent">Rent (شوروم / دکان کا کرایہ)</option>
                       <option value="Electricity Bill">Electricity Bill (بجلی بل)</option>
@@ -4547,24 +3585,24 @@ export default function App() {
               </div>
 
               <div>
-                <label className="block text-xs uppercase tracking-wider text-slate-400 font-bold mb-1">{t.date}</label>
+                <label className="block text-xs uppercase tracking-wider text-[var(--mute)] font-bold mb-1.5">{t.date}</label>
                 <input
                   type="date"
                   required
                   value={cbDate}
                   onChange={(e) => setCbDate(e.target.value)}
-                  className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-900 text-slate-900 dark:text-white focus:outline-none font-mono"
+                  className="w-full px-3.5 py-2.5 text-[16px] rounded-xl border border-[var(--line)] bg-[var(--bg)] text-[var(--ink)] focus:outline-none focus:border-[var(--gold)] font-mono"
                 />
               </div>
 
               <div>
-                <label className="block text-xs uppercase tracking-wider text-slate-400 font-bold mb-1">{t.description}</label>
+                <label className="block text-xs uppercase tracking-wider text-[var(--mute)] font-bold mb-1.5">{t.description}</label>
                 <input
                   type="text"
                   value={cbDesc}
                   onChange={(e) => setCbDesc(e.target.value)}
                   placeholder="Explain source of cash flow..."
-                  className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-900 text-slate-900 dark:text-white focus:outline-none"
+                  className="w-full px-3.5 py-2.5 text-[16px] rounded-xl border border-[var(--line)] bg-[var(--bg)] text-[var(--ink)] placeholder-[var(--mute)] focus:outline-none focus:border-[var(--gold)]"
                 />
               </div>
 
@@ -4572,14 +3610,14 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => setActiveModal(null)}
-                  className="w-full sm:w-auto px-4 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-800 text-xs font-semibold text-slate-500 cursor-pointer"
+                  className="w-full sm:w-auto px-4 py-2.5 rounded-xl border border-[var(--line)] bg-[var(--bg2)] text-xs font-semibold text-[var(--mute)] hover:text-[var(--ink)] cursor-pointer transition-colors"
                 >
                   {t.cancel}
                 </button>
                 <button
                   id="save-cash-receipt-btn"
                   type="submit"
-                  className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-meezan-btn text-white text-xs font-black cursor-pointer"
+                  className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-[var(--gold)] text-[var(--gi)] text-xs font-bold cursor-pointer hover:brightness-105 transition-all"
                 >
                   <span className="uppercase tracking-wider">{t.save}</span>
                 </button>
@@ -4591,51 +3629,51 @@ export default function App() {
 
       {/* STOCK INVENTORY DRAWERS */}
       {activeModal === 'inventory' && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex justify-center items-center p-3 sm:p-4 overflow-y-auto">
+        <div className="fixed inset-0 z-50 bg-black/65 backdrop-blur-xs flex justify-center items-center p-3 sm:p-4 overflow-y-auto">
           <motion.div
-            initial={{ opacity: 0, scale: 0.96, y: 12 }}
+            initial={prefersReducedMotion ? false : { opacity: 0, scale: 0.96, y: 12 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            className="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-2xl w-full max-w-md p-4 sm:p-6 shadow-2xl relative my-auto max-h-[92vh] overflow-y-auto"
+            className="bg-[var(--card)] border border-[var(--line)] rounded-[18px] w-full max-w-md p-5 sm:p-6 shadow-2xl relative my-auto max-h-[92vh] overflow-y-auto"
           >
             <button
               id="close-stock-modal"
               onClick={() => setActiveModal(null)}
-              className="absolute top-4 right-4 text-slate-400 hover:text-slate-600 cursor-pointer"
+              className="absolute top-4 end-4 text-[var(--mute)] hover:text-[var(--ink)] cursor-pointer transition-colors"
             >
               <X className="h-5 w-5" />
             </button>
-            <h3 className="text-base font-bold text-slate-900 dark:text-white mb-4 pr-6">{t.addStockItem}</h3>
+            <h3 className="text-base font-bold text-[var(--ink)] mb-4 pe-6">{t.addStockItem}</h3>
 
             <form onSubmit={handleAddStock} className="space-y-4">
               <div>
-                <label className="block text-xs uppercase tracking-wider text-slate-400 font-bold mb-1">Item Name *</label>
+                <label className="block text-xs uppercase tracking-wider text-[var(--mute)] font-bold mb-1.5">Item Name *</label>
                 <input
                   type="text"
                   required
                   value={stockName}
                   onChange={(e) => setStockName(e.target.value)}
                   placeholder="Item Name"
-                  className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-900 text-slate-900 dark:text-white focus:outline-none"
+                  className="w-full px-3.5 py-2.5 text-[16px] rounded-xl border border-[var(--line)] bg-[var(--bg)] text-[var(--ink)] placeholder-[var(--mute)] focus:outline-none focus:border-[var(--gold)]"
                 />
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs uppercase tracking-wider text-slate-400 font-bold mb-1">{t.sku}</label>
+                  <label className="block text-xs uppercase tracking-wider text-[var(--mute)] font-bold mb-1.5">{t.sku}</label>
                   <input
                     type="text"
                     value={stockSku}
                     onChange={(e) => setStockSku(e.target.value)}
                     placeholder={t.sku}
-                    className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-900 text-slate-900 dark:text-white focus:outline-none font-mono"
+                    className="w-full px-3.5 py-2.5 text-[16px] rounded-xl border border-[var(--line)] bg-[var(--bg)] text-[var(--ink)] placeholder-[var(--mute)] focus:outline-none focus:border-[var(--gold)] font-mono"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs uppercase tracking-wider text-slate-400 font-bold mb-1">{t.category}</label>
+                  <label className="block text-xs uppercase tracking-wider text-[var(--mute)] font-bold mb-1.5">{t.category}</label>
                   <select
                     value={stockCategory}
                     onChange={(e) => setStockCategory(e.target.value)}
-                    className="w-full px-3.5 py-2.5 text-xs rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-900 text-slate-900 dark:text-white focus:outline-none"
+                    className="w-full px-3.5 py-2.5 text-[15px] rounded-xl border border-[var(--line)] bg-[var(--bg)] text-[var(--ink)] focus:outline-none focus:border-[var(--gold)]"
                   >
                     <option value="Grains & Pulses">Grains & Pulses (غلہ، دالیں)</option>
                     <option value="Oil & Ghee">Oil & Ghee (گھی، تیل)</option>
@@ -4648,60 +3686,60 @@ export default function App() {
 
               <div className="grid grid-cols-1 xs:grid-cols-3 sm:grid-cols-3 gap-2.5">
                 <div>
-                  <label className="block text-xs uppercase tracking-wider text-slate-400 font-bold mb-1">{t.quantity} *</label>
+                  <label className="block text-xs uppercase tracking-wider text-[var(--mute)] font-bold mb-1.5">{t.quantity} *</label>
                   <input
                     type="number"
                     required
                     value={stockQty}
                     onChange={(e) => setStockQty(e.target.value)}
                     placeholder="0"
-                    className="w-full px-3 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-900 text-slate-900 dark:text-white focus:outline-none font-mono"
+                    className="w-full px-3 py-2.5 text-[16px] rounded-xl border border-[var(--line)] bg-[var(--bg)] text-[var(--ink)] focus:outline-none focus:border-[var(--gold)] font-mono"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs uppercase tracking-wider text-slate-400 font-bold mb-1">{t.minQuantity} *</label>
+                  <label className="block text-xs uppercase tracking-wider text-[var(--mute)] font-bold mb-1.5">{t.minQuantity} *</label>
                   <input
                     type="number"
                     required
                     value={stockMinQty}
                     onChange={(e) => setStockMinQty(e.target.value)}
-                    className="w-full px-3 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-900 text-slate-900 dark:text-white focus:outline-none font-mono"
+                    className="w-full px-3 py-2.5 text-[16px] rounded-xl border border-[var(--line)] bg-[var(--bg)] text-[var(--ink)] focus:outline-none focus:border-[var(--gold)] font-mono"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs uppercase tracking-wider text-slate-400 font-bold mb-1">{t.unit}</label>
+                  <label className="block text-xs uppercase tracking-wider text-[var(--mute)] font-bold mb-1.5">{t.unit}</label>
                   <input
                     type="text"
                     required
                     value={stockUnit}
                     onChange={(e) => setStockUnit(e.target.value)}
                     placeholder="pcs / kg"
-                    className="w-full px-3 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-900 text-slate-900 dark:text-white focus:outline-none font-mono text-center"
+                    className="w-full px-3 py-2.5 text-[16px] rounded-xl border border-[var(--line)] bg-[var(--bg)] text-[var(--ink)] focus:outline-none focus:border-[var(--gold)] font-mono text-center"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs uppercase tracking-wider text-slate-400 font-bold mb-1">{t.purchasePrice} *</label>
+                  <label className="block text-xs uppercase tracking-wider text-[var(--mute)] font-bold mb-1.5">{t.purchasePrice} *</label>
                   <input
                     type="number"
                     required
                     value={stockPurchase}
                     onChange={(e) => setStockPurchase(e.target.value)}
                     placeholder="Cost (روپے)"
-                    className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-900 text-slate-900 dark:text-white focus:outline-none font-mono"
+                    className="w-full px-3.5 py-2.5 text-[16px] rounded-xl border border-[var(--line)] bg-[var(--bg)] text-[var(--ink)] placeholder-[var(--mute)] focus:outline-none focus:border-[var(--gold)] font-mono"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs uppercase tracking-wider text-slate-400 font-bold mb-1">{t.sellPrice} *</label>
+                  <label className="block text-xs uppercase tracking-wider text-[var(--mute)] font-bold mb-1.5">{t.sellPrice} *</label>
                   <input
                     type="number"
                     required
                     value={stockSell}
                     onChange={(e) => setStockSell(e.target.value)}
                     placeholder="Selling (روپے)"
-                    className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-900 text-slate-900 dark:text-white focus:outline-none font-mono font-bold"
+                    className="w-full px-3.5 py-2.5 text-[16px] rounded-xl border border-[var(--line)] bg-[var(--bg)] text-[var(--ink)] placeholder-[var(--mute)] focus:outline-none focus:border-[var(--gold)] font-mono font-bold"
                   />
                 </div>
               </div>
@@ -4710,14 +3748,14 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => setActiveModal(null)}
-                  className="w-full sm:w-auto px-4 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-800 text-xs font-semibold text-slate-500 cursor-pointer"
+                  className="w-full sm:w-auto px-4 py-2.5 rounded-xl border border-[var(--line)] bg-[var(--bg2)] text-xs font-semibold text-[var(--mute)] hover:text-[var(--ink)] cursor-pointer transition-colors"
                 >
                   {t.cancel}
                 </button>
                 <button
                   id="submit-stock-btn"
                   type="submit"
-                  className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-meezan-btn text-white text-xs font-black cursor-pointer"
+                  className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-[var(--gold)] text-[var(--gi)] text-xs font-bold cursor-pointer hover:brightness-105 transition-all"
                 >
                   <span className="uppercase tracking-wider">{t.save}</span>
                 </button>
@@ -4729,32 +3767,32 @@ export default function App() {
 
       {/* RETAIL INVOICE BUILDER DRAWER */}
       {activeModal === 'invoice' && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex justify-center items-center p-3 sm:p-4 overflow-y-auto">
+        <div className="fixed inset-0 z-50 bg-black/65 backdrop-blur-xs flex justify-center items-center p-3 sm:p-4 overflow-y-auto">
           <motion.div
-            initial={{ opacity: 0, scale: 0.96, y: 12 }}
+            initial={prefersReducedMotion ? false : { opacity: 0, scale: 0.96, y: 12 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            className="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-2xl w-full max-w-2xl p-4 sm:p-6 shadow-2xl relative my-auto max-h-[92vh] overflow-y-auto"
+            className="bg-[var(--card)] border border-[var(--line)] rounded-[18px] w-full max-w-2xl p-5 sm:p-6 shadow-2xl relative my-auto max-h-[92vh] overflow-y-auto"
           >
             <button
               id="close-invoice-modal"
               onClick={() => setActiveModal(null)}
-              className="absolute top-4 right-4 text-slate-400 hover:text-slate-600 cursor-pointer"
+              className="absolute top-4 end-4 text-[var(--mute)] hover:text-[var(--ink)] cursor-pointer transition-colors"
             >
               <X className="h-5 w-5" />
             </button>
-            <h3 className="text-base font-bold text-slate-900 dark:text-white mb-1.5 pr-6">{t.createInvoice}</h3>
-            <p className="text-xs text-slate-400 mb-5">{language === 'en' ? 'Select matching customer, choose items, discount percentage, and download printable bill receipts.' : 'گاہک کھاتا منتخب کریں یا نقد لین دین کے لیے براہ راست اشیاء اور بل تیار فرمائیں۔'}</p>
+            <h3 className="text-base font-bold text-[var(--ink)] mb-1.5 pe-6">{t.createInvoice}</h3>
+            <p className="text-xs text-[var(--mute)] mb-5">{language === 'en' ? 'Select matching customer, choose items, discount percentage, and download printable bill receipts.' : 'گاہک کھاتا منتخب کریں یا نقد لین دین کے لیے براہ راست اشیاء اور بل تیار فرمائیں۔'}</p>
 
             <form onSubmit={handleBuildInvoice} className="space-y-5">
-              <div className="bg-slate-50 dark:bg-zinc-950/60 p-3.5 sm:p-4 rounded-xl border border-slate-200/70 dark:border-zinc-800 gap-3.5 grid grid-cols-1 sm:grid-cols-2">
+              <div className="bg-[var(--bg2)] p-3.5 sm:p-4 rounded-xl border border-[var(--line)] gap-3.5 grid grid-cols-1 sm:grid-cols-2">
                 <div>
-                  <label className="block text-xs uppercase tracking-wider text-slate-400 font-bold mb-1">
+                  <label className="block text-xs uppercase tracking-wider text-[var(--mute)] font-bold mb-1.5">
                     {language === 'en' ? 'Select Saved Customer' : 'محفوظ شدہ گاہک کھاتا'}
                   </label>
                   <select
                     value={invCustId}
                     onChange={(e) => handleInvoiceCustomerSelect(e.target.value)}
-                    className="w-full px-3.5 py-2.5 text-xs rounded-xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-slate-900 dark:text-white focus:outline-none"
+                    className="w-full px-3.5 py-2.5 text-[15px] rounded-xl border border-[var(--line)] bg-[var(--card)] text-[var(--ink)] focus:outline-none focus:border-[var(--gold)]"
                   >
                     <option value="">-- {language === 'en' ? 'Walk-in cash counter sales' : 'براہ راست نقد فروخت'} --</option>
                     {customers.map(c => (
@@ -4764,27 +3802,27 @@ export default function App() {
                 </div>
 
                 <div>
-                  <label className="block text-xs uppercase tracking-wider text-slate-400 font-bold mb-1">{t.customerName} *</label>
+                  <label className="block text-xs uppercase tracking-wider text-[var(--mute)] font-bold mb-1.5">{t.customerName} *</label>
                   <input
                     type="text"
                     required
                     value={invCustName}
                     onChange={(e) => setInvCustName(e.target.value)}
                     placeholder="e.g. Walk-in client"
-                    className="w-full px-3.5 py-2.5 text-xs rounded-xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-slate-900 dark:text-white focus:outline-none"
+                    className="w-full px-3.5 py-2.5 text-[15px] rounded-xl border border-[var(--line)] bg-[var(--card)] text-[var(--ink)] placeholder-[var(--mute)] focus:outline-none focus:border-[var(--gold)]"
                   />
                 </div>
               </div>
 
               {/* Line Items Dynamic Row Array */}
               <div className="space-y-3">
-                <div className="flex justify-between items-center border-b border-slate-100 dark:border-zinc-800 pb-2">
-                  <span className="text-xs uppercase tracking-wider font-extrabold text-slate-400">{language === 'en' ? 'Invoice Line Items' : 'اشیاء مینو'}</span>
+                <div className="flex justify-between items-center border-b border-[var(--line)] pb-2">
+                  <span className="text-xs uppercase tracking-wider font-extrabold text-[var(--mute)]">{language === 'en' ? 'Invoice Line Items' : 'اشیاء مینو'}</span>
                   <button
                     id="add-invoice-row-btn"
                     type="button"
                     onClick={addInvoiceRow}
-                    className="text-xs text-[#059669] dark:text-[#D4AF37] font-bold flex items-center gap-1 cursor-pointer"
+                    className="text-xs text-[var(--good)] font-bold flex items-center gap-1 cursor-pointer hover:underline"
                   >
                     <Plus className="h-4 w-4" />
                     <span>{t.addItem}</span>
@@ -4793,7 +3831,7 @@ export default function App() {
 
                 <div className="space-y-3">
                   {invoiceItems.map((row, idx) => (
-                    <div key={idx} className="flex flex-col sm:flex-row gap-2.5 sm:items-center bg-slate-50/70 dark:bg-zinc-950/50 p-3 rounded-xl border border-slate-200/70 dark:border-zinc-800">
+                    <div key={idx} className="flex flex-col sm:flex-row gap-2.5 sm:items-center bg-[var(--bg2)] p-3 rounded-xl border border-[var(--line)]">
                       
                       {/* Product Selector Auto unit price binding */}
                       <div className="w-full sm:flex-1 min-w-0">
@@ -4801,7 +3839,7 @@ export default function App() {
                           required
                           value={row.name}
                           onChange={(e) => updateInvoiceRow(idx, 'name', e.target.value)}
-                          className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-slate-800 dark:text-zinc-200"
+                          className="w-full px-3 py-2 text-[14px] rounded-lg border border-[var(--line)] bg-[var(--card)] text-[var(--ink)] focus:outline-none focus:border-[var(--gold)]"
                         >
                           <option value="">-- Choose Stock SKU (سامان منتخب کریں) --</option>
                           {inventory.map(itm => (
@@ -4821,7 +3859,7 @@ export default function App() {
                             min="1"
                             value={row.quantity}
                             onChange={(e) => updateInvoiceRow(idx, 'quantity', e.target.value)}
-                            className="w-full px-2.5 py-2 text-xs rounded-lg border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-center text-slate-800 dark:text-zinc-200 font-mono"
+                            className="w-full px-2.5 py-2 text-[14px] rounded-lg border border-[var(--line)] bg-[var(--card)] text-center text-[var(--ink)] font-mono focus:outline-none focus:border-[var(--gold)]"
                           />
                         </div>
 
@@ -4833,7 +3871,7 @@ export default function App() {
                             placeholder="Price"
                             value={row.price}
                             onChange={(e) => updateInvoiceRow(idx, 'price', e.target.value)}
-                            className="w-full px-2.5 py-2 text-xs rounded-lg border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-right text-slate-800 dark:text-zinc-200 font-mono"
+                            className="w-full px-2.5 py-2 text-[14px] rounded-lg border border-[var(--line)] bg-[var(--card)] text-end text-[var(--ink)] font-mono focus:outline-none focus:border-[var(--gold)]"
                           />
                         </div>
 
@@ -4842,7 +3880,7 @@ export default function App() {
                           <button
                             type="button"
                             onClick={() => removeInvoiceRow(idx)}
-                            className="p-2 text-slate-400 hover:text-red-500 cursor-pointer shrink-0"
+                            className="p-2 text-[var(--mute)] hover:text-[#b91c1c] dark:hover:text-[#f08a6b] cursor-pointer shrink-0 transition-colors"
                           >
                             <X className="h-4 w-4" />
                           </button>
@@ -4854,54 +3892,54 @@ export default function App() {
               </div>
 
               {/* Cash collection & discount columns */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 border-t border-slate-100 dark:border-zinc-800 pt-4">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 border-t border-[var(--line)] pt-4">
                 <div>
-                  <label className="block text-xs uppercase tracking-wider text-slate-400 font-bold mb-1">{t.discount} (Rs)</label>
+                  <label className="block text-xs uppercase tracking-wider text-[var(--mute)] font-bold mb-1.5">{t.discount} (Rs)</label>
                   <input
                     type="number"
                     value={invDiscount}
                     onChange={(e) => setInvDiscount(e.target.value)}
                     placeholder="0"
-                    className="w-full px-3.5 py-2.5 text-xs rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-900 text-slate-900 dark:text-white focus:outline-none font-mono"
+                    className="w-full px-3.5 py-2.5 text-[15px] rounded-xl border border-[var(--line)] bg-[var(--bg)] text-[var(--ink)] focus:outline-none focus:border-[var(--gold)] font-mono"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs uppercase tracking-wider text-slate-400 font-bold mb-1">{t.tax} / VAT (Rs)</label>
+                  <label className="block text-xs uppercase tracking-wider text-[var(--mute)] font-bold mb-1.5">{t.tax} / VAT (Rs)</label>
                   <input
                     type="number"
                     value={invTax}
                     onChange={(e) => setInvTax(e.target.value)}
                     placeholder="0"
-                    className="w-full px-3.5 py-2.5 text-xs rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-900 text-slate-900 dark:text-white focus:outline-none font-mono"
+                    className="w-full px-3.5 py-2.5 text-[15px] rounded-xl border border-[var(--line)] bg-[var(--bg)] text-[var(--ink)] focus:outline-none focus:border-[var(--gold)] font-mono"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs uppercase tracking-wider text-slate-400 font-bold mb-1">{t.isPaid}</label>
+                  <label className="block text-xs uppercase tracking-wider text-[var(--mute)] font-bold mb-1.5">{t.isPaid}</label>
                   <div className="mt-2 flex items-center gap-2">
                     <input
                       id="invoice-is-paid-checkbox"
                       type="checkbox"
                       checked={invIsPaid}
                       onChange={(e) => setInvIsPaid(e.target.checked)}
-                      className="h-4 w-4 rounded text-[#059669] focus:ring-[#059669] border-slate-300 pointer-events-auto"
+                      className="h-4 w-4 rounded text-[var(--good)] focus:ring-[var(--gold)] border-[var(--line)] pointer-events-auto"
                     />
-                    <span className="text-xs text-slate-600 dark:text-zinc-300 font-semibold">{invoiceItems[0]?.name ? `${language === 'en' ? 'Check if fully paid' : 'بل ادا ہو گیا ہے'}` : 'Counter Paid check'}</span>
+                    <span className="text-xs text-[var(--ink)] font-semibold">{invoiceItems[0]?.name ? `${language === 'en' ? 'Check if fully paid' : 'بل ادا ہو گیا ہے'}` : 'Counter Paid check'}</span>
                   </div>
                 </div>
               </div>
 
-              <div className="flex flex-col-reverse sm:flex-row gap-2.5 justify-end pt-3 border-t border-slate-100 dark:border-zinc-800">
+              <div className="flex flex-col-reverse sm:flex-row gap-2.5 justify-end pt-3 border-t border-[var(--line)]">
                 <button
                   type="button"
                   onClick={() => setActiveModal(null)}
-                  className="w-full sm:w-auto px-4 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-800 text-xs font-semibold text-slate-500 cursor-pointer"
+                  className="w-full sm:w-auto px-4 py-2.5 rounded-xl border border-[var(--line)] bg-[var(--bg2)] text-xs font-semibold text-[var(--mute)] hover:text-[var(--ink)] cursor-pointer transition-colors"
                 >
                   {t.cancel}
                 </button>
                 <button
                   id="checkout-create-invoice-btn"
                   type="submit"
-                  className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-meezan-btn text-white text-xs font-black cursor-pointer"
+                  className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-[var(--gold)] text-[var(--gi)] text-xs font-bold cursor-pointer hover:brightness-105 transition-all"
                 >
                   <span>{language === 'en' ? 'Checkout & Print Receipt (بل تیار کریں)' : 'بل بنائیں اور رسید پرنٹ کریں'}</span>
                 </button>
@@ -4976,22 +4014,22 @@ export default function App() {
       {/* CUSTOM CONFIRMATION OVERLAY (Bypass Sandboxed iframe blockages) */}
       <AnimatePresence>
         {confirmState && confirmState.isOpen && (
-          <div className="fixed inset-0 z-[100] bg-slate-900/75 backdrop-blur-xs flex justify-center items-center p-4">
+          <div className="fixed inset-0 z-[100] bg-black/75 backdrop-blur-xs flex justify-center items-center p-4">
             <motion.div
-              initial={{ opacity: 0, scale: 0.95 }}
+              initial={prefersReducedMotion ? false : { opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.95 }}
-              className="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-2xl w-full max-w-sm p-5 sm:p-6 shadow-2xl relative text-center"
+              exit={prefersReducedMotion ? undefined : { opacity: 0, scale: 0.95 }}
+              className="bg-[var(--card)] border border-[var(--line)] rounded-[18px] w-full max-w-sm p-5 sm:p-6 shadow-2xl relative text-center"
             >
-              <div className="mx-auto flex items-center justify-center h-12 w-12 rounded-full bg-red-100 dark:bg-red-950/40 text-red-600 dark:text-red-400 mb-4">
+              <div className="mx-auto flex items-center justify-center h-12 w-12 rounded-full bg-[#b91c1c]/12 dark:bg-[#f08a6b]/15 text-[#b91c1c] dark:text-[#f08a6b] mb-4">
                 <AlertTriangle className="h-6 w-6" />
               </div>
 
-              <h3 className="text-base font-extrabold text-slate-900 dark:text-white mb-2">
+              <h3 className="text-base font-extrabold text-[var(--ink)] mb-2">
                 {confirmState.title}
               </h3>
               
-              <p className="text-xs text-slate-500 dark:text-zinc-400 mb-6 leading-relaxed break-words">
+              <p className="text-xs text-[var(--mute)] mb-6 leading-relaxed break-words">
                 {confirmState.message}
               </p>
 
@@ -4999,7 +4037,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => setConfirmState(null)}
-                  className="w-full px-4 py-2.5 text-xs font-bold text-slate-500 dark:text-zinc-400 bg-slate-50 dark:bg-zinc-800 hover:bg-slate-100 dark:hover:bg-zinc-700 transition-colors rounded-xl border border-slate-200 dark:border-zinc-700 cursor-pointer"
+                  className="w-full px-4 py-2.5 text-xs font-bold text-[var(--mute)] bg-[var(--bg2)] hover:text-[var(--ink)] transition-colors rounded-xl border border-[var(--line)] cursor-pointer"
                 >
                   {language === 'en' ? 'Cancel' : 'منسوخ کریں'}
                 </button>
@@ -5007,7 +4045,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={confirmState.onConfirm}
-                  className="w-full px-4 py-2.5 text-xs font-bold text-white bg-red-600 hover:bg-red-500 transition-colors rounded-xl shadow-xs cursor-pointer"
+                  className="w-full px-4 py-2.5 text-xs font-bold text-white bg-[#b91c1c] hover:brightness-110 transition-all rounded-xl shadow-xs cursor-pointer"
                 >
                   {confirmState.confirmBtnText || (language === 'en' ? 'Confirm' : 'تصدیق کریں')}
                 </button>
@@ -5020,29 +4058,29 @@ export default function App() {
       {/* CUSTOM ALERT/NOTIFICATION OVERLAY */}
       <AnimatePresence>
         {alertState && alertState.isOpen && (
-          <div className="fixed inset-0 z-[100] bg-slate-900/60 backdrop-blur-xs flex justify-center items-center p-4">
+          <div className="fixed inset-0 z-[100] bg-black/65 backdrop-blur-xs flex justify-center items-center p-4">
             <motion.div
-              initial={{ opacity: 0, scale: 0.95 }}
+              initial={prefersReducedMotion ? false : { opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.95 }}
-              className="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-2xl w-full max-w-xs p-5 sm:p-6 shadow-2xl relative text-center"
+              exit={prefersReducedMotion ? undefined : { opacity: 0, scale: 0.95 }}
+              className="bg-[var(--card)] border border-[var(--line)] rounded-[18px] w-full max-w-xs p-5 sm:p-6 shadow-2xl relative text-center"
             >
-              <div className="mx-auto flex items-center justify-center h-10 w-10 rounded-full bg-emerald-50 dark:bg-zinc-800 text-[#059669] mb-3">
+              <div className="mx-auto flex items-center justify-center h-10 w-10 rounded-full bg-[var(--good)]/12 text-[var(--good)] mb-3">
                 <Info className="h-5 w-5" />
               </div>
 
-              <h4 className="text-sm font-black text-slate-900 dark:text-white mb-1.5">
+              <h4 className="text-sm font-black text-[var(--ink)] mb-1.5">
                 {alertState.title}
               </h4>
               
-              <p className="text-xs text-slate-500 dark:text-zinc-400 mb-5 leading-normal font-medium break-words">
+              <p className="text-xs text-[var(--mute)] mb-5 leading-normal font-medium break-words">
                 {alertState.message}
               </p>
 
               <button
                 type="button"
                 onClick={() => setAlertState(null)}
-                className="w-full px-4 py-2.5 text-xs font-black text-white bg-meezan-btn rounded-xl transition-all cursor-pointer shadow-xs"
+                className="w-full px-4 py-2.5 text-xs font-bold text-[var(--gi)] bg-[var(--gold)] rounded-xl transition-all cursor-pointer shadow-xs hover:brightness-105"
               >
                 <span>{language === 'en' ? 'OK / Understand' : 'ٹھیک ہے'}</span>
               </button>

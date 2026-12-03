@@ -32,7 +32,7 @@ import {
   CheckCircle2,
   ExternalLink
 } from 'lucide-react';
-import { motion, AnimatePresence } from 'motion/react';
+import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import { Customer, Transaction, UserRole } from '../types';
 import { Language } from '../translations';
 import { BRAND, PartyAvatar } from '../brand';
@@ -124,6 +124,7 @@ export default function CustomerFolderSystem({
   hideBalance = false,
   t
 }: CustomerFolderSystemProps) {
+  const shouldReduceMotion = useReducedMotion();
   const todayIso = useMemo(() => new Date().toISOString().split('T')[0], []);
 
   // Folder List View States
@@ -289,7 +290,7 @@ export default function CustomerFolderSystem({
 
     if (status === 'paid') {
       return (
-        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase tracking-wider bg-emerald-50 text-emerald-700 border border-emerald-200/80 dark:bg-emerald-950/50 dark:text-emerald-400 dark:border-emerald-900/60">
+        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase tracking-wider bg-[var(--good)]/12 text-[var(--good)] border border-[var(--good)]/30">
           <CheckCircle2 className="h-2.5 w-2.5 shrink-0" />
           <span>{language === 'en' ? 'Paid / Settled' : 'بے باق'}</span>
         </span>
@@ -297,7 +298,7 @@ export default function CustomerFolderSystem({
     }
     if (status === 'overdue') {
       return (
-        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase tracking-wider bg-red-50 text-red-700 border border-red-200/80 dark:bg-red-950/50 dark:text-red-400 dark:border-red-900/60">
+        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase tracking-wider bg-[#b91c1c]/10 dark:bg-[#f08a6b]/15 text-[#b91c1c] dark:text-[#f08a6b] border border-[#b91c1c]/25 dark:border-[#f08a6b]/30">
           <AlertTriangle className="h-2.5 w-2.5 shrink-0" />
           <span>{language === 'en' ? 'Overdue' : 'مدت ختم'}</span>
         </span>
@@ -305,7 +306,7 @@ export default function CustomerFolderSystem({
     }
     if (status === 'partial') {
       return (
-        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase tracking-wider bg-amber-50 text-amber-800 border border-amber-200/80 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-900/60">
+        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase tracking-wider bg-[var(--gold)]/15 text-[var(--gold)] border border-[var(--gold)]/35">
           <Clock className="h-2.5 w-2.5 shrink-0" />
           <span>{language === 'en' ? 'Partially Paid' : 'جزوی وصولی'}</span>
         </span>
@@ -313,14 +314,14 @@ export default function CustomerFolderSystem({
     }
     if (status === 'pending') {
       return (
-        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase tracking-wider bg-slate-100 text-slate-700 border border-slate-200 dark:bg-zinc-800 dark:text-zinc-300 dark:border-zinc-700">
+        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase tracking-wider bg-[var(--bg2)] text-[var(--mute)] border border-[var(--line)]">
           <Clock className="h-2.5 w-2.5 shrink-0" />
           <span>{language === 'en' ? 'Pending' : 'واجب الادا'}</span>
         </span>
       );
     }
     return (
-      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase tracking-wider bg-teal-50 text-teal-800 border border-teal-200/80 dark:bg-teal-950/50 dark:text-teal-300 dark:border-teal-900/60">
+      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase tracking-wider bg-[var(--good)]/12 text-[var(--good)] border border-[var(--good)]/30">
         <span>{language === 'en' ? 'Advance' : 'ایڈوانس'}</span>
       </span>
     );
@@ -905,32 +906,54 @@ export default function CustomerFolderSystem({
       {/* ===================================================================== */}
       {!selectedCustomer ? (
         <>
+          {/* MeezanFlow Customers Header */}
+          <div className="flex items-center justify-between gap-3 flex-wrap mb-1">
+            <div>
+              <h1 className="text-[26px] sm:text-[30px] leading-[1.25] font-bold tracking-[-0.02em] text-[var(--ink)]">
+                {language === 'en' ? 'Customers' : 'گاہک'}
+              </h1>
+              <p className="text-[15.5px] text-[var(--mute)] mt-1">
+                {language === 'en'
+                  ? 'Everyone who buys from you, and what they owe.'
+                  : 'گاہکوں کے کھاتے، وصولیاں اور لین دین کی تفصیل۔'}
+              </p>
+            </div>
+            <button
+              id="add-customer-btn"
+              type="button"
+              onClick={openAddCustomerModal}
+              className="px-5 py-3 rounded-[14px] bg-[var(--gold)] text-[var(--gi)] font-bold text-[15px] cursor-pointer hover:brightness-105 transition-all shadow-2xs"
+            >
+              + {language === 'en' ? 'Add customer' : 'نیا گاہک'}
+            </button>
+          </div>
+
           {/* AUTOMATIC PROMISED PAYMENT DUE REMINDER WORKFLOW BANNER */}
           <AnimatePresence>
             {promisedDueCustomers.length > 0 && (
               <motion.div
-                initial={{ opacity: 0, y: -10 }}
+                initial={shouldReduceMotion ? false : { opacity: 0, y: -10 }}
                 animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -10 }}
-                className="bg-amber-50/90 dark:bg-amber-950/30 border border-amber-300/80 dark:border-amber-800/70 rounded-2xl p-4 shadow-2xs space-y-3"
+                exit={shouldReduceMotion ? undefined : { opacity: 0, y: -10 }}
+                className="bg-[var(--card)] border border-[var(--gold)]/45 rounded-[18px] p-4 sm:p-5 space-y-3 shadow-2xs"
               >
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                   <div className="flex items-center gap-2.5">
-                    <div className="h-9 w-9 rounded-xl bg-[#D4AF37]/25 text-amber-900 dark:text-[#D4AF37] flex items-center justify-center shrink-0">
+                    <div className="h-9 w-9 rounded-xl bg-[var(--gold)]/15 text-[var(--gold)] border border-[var(--gold)]/30 flex items-center justify-center shrink-0">
                       <BellRing className="h-4.5 w-4.5" />
                     </div>
                     <div>
-                      <h3 className="text-xs sm:text-sm font-extrabold text-amber-950 dark:text-amber-200 flex items-center gap-2">
+                      <h3 className="text-xs sm:text-sm font-extrabold text-[var(--ink)] flex items-center gap-2">
                         <span>
                           {language === 'en'
                             ? 'Promised Payment Due Reminders'
                             : 'وعدہ ادائیگی کی یاد دہانی (آج واجب الادا)'}
                         </span>
-                        <span className="px-2 py-0.5 rounded-md bg-amber-200/80 dark:bg-amber-900 text-amber-950 dark:text-amber-200 font-mono text-[11px]">
+                        <span className="px-2 py-0.5 rounded-md bg-[var(--gold)]/20 text-[var(--gold)] font-mono text-[11px]">
                           {promisedDueCustomers.length}
                         </span>
                       </h3>
-                      <p className="text-[11px] text-amber-800/90 dark:text-amber-300/80">
+                      <p className="text-[11px] text-[var(--mute)]">
                         {language === 'en'
                           ? 'These accounts have reached or passed their promised payment date. Dispatch a verified WhatsApp or SMS reminder below.'
                           : 'ان گاہکوں کی وعدہ کردہ تاریخ آ چکی ہے یا گزر چکی ہے۔ ایک کلک میں واٹس ایپ یا ایس ایم ایس یاد دہانی بھیجیں۔'}
@@ -951,7 +974,7 @@ export default function CustomerFolderSystem({
                       setBulkDispatchMap(initialMap);
                       setIsBulkModalOpen(true);
                     }}
-                    className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-meezan-btn text-white text-xs font-extrabold shadow-2xs cursor-pointer shrink-0"
+                    className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-[var(--gold)] text-[var(--gi)] text-xs font-extrabold shadow-2xs cursor-pointer hover:brightness-105 transition-all shrink-0"
                   >
                     <MessageSquare className="h-3.5 w-3.5" />
                     <span>
@@ -968,18 +991,18 @@ export default function CustomerFolderSystem({
                     return (
                       <div
                         key={`due-${cust.id}`}
-                        className="p-3 rounded-xl bg-white dark:bg-zinc-900 border border-amber-200/80 dark:border-zinc-800 flex items-center justify-between gap-3"
+                        className="p-3 rounded-xl bg-[var(--bg2)] border border-[var(--line)] flex items-center justify-between gap-3"
                       >
                         <div className="min-w-0">
                           <div className="flex items-center gap-2">
-                            <span className="text-xs font-extrabold text-slate-900 dark:text-white truncate">
+                            <span className="text-xs font-extrabold text-[var(--ink)] truncate">
                               {cust.name}
                             </span>
                             <span
                               className={`text-[10px] font-extrabold px-1.5 py-0.5 rounded-md ${
                                 isOverdue
-                                  ? 'bg-red-100 text-red-700 dark:bg-red-950/60 dark:text-red-300'
-                                  : 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300'
+                                  ? 'bg-[#b91c1c]/10 text-[#b91c1c] dark:bg-[#f08a6b]/15 dark:text-[#f08a6b]'
+                                  : 'bg-[var(--gold)]/15 text-[var(--gold)]'
                               }`}
                             >
                               {isOverdue
@@ -991,17 +1014,17 @@ export default function CustomerFolderSystem({
                                 : 'آج وعدہ ہے'}
                             </span>
                           </div>
-                          <div className="text-[11px] font-mono font-bold text-receivable-maroon mt-0.5">
+                          <div className="text-[11px] font-mono font-bold text-[#b91c1c] dark:text-[#f08a6b] mt-0.5">
                             Rs {cust.balance.toLocaleString()}
                             {cust.promisedPaymentNote && (
-                              <span className="font-sans font-normal text-slate-500 dark:text-zinc-400">
+                              <span className="font-sans font-normal text-[var(--mute)]">
                                 {' '}
                                 • {cust.promisedPaymentNote}
                               </span>
                             )}
                           </div>
                           {cust.lastReminderOpenedAt && (
-                            <div className="text-[10px] text-emerald-700 dark:text-emerald-400 mt-0.5">
+                            <div className="text-[10px] text-[var(--good)] mt-0.5">
                               {language === 'en'
                                 ? `Last opened in app: ${new Date(cust.lastReminderOpenedAt).toLocaleDateString()}`
                                 : 'یاد دہانی کھولی گئی'}
@@ -1013,7 +1036,7 @@ export default function CustomerFolderSystem({
                           <button
                             type="button"
                             onClick={() => handleTriggerPromisedReminder(cust, 'whatsapp')}
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#16A34A] hover:bg-[#15803D] text-white text-[11px] font-extrabold cursor-pointer"
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#0b7a52] hover:bg-[#096443] text-white text-[11px] font-extrabold cursor-pointer transition-colors"
                             title="Open WhatsApp Reminder"
                           >
                             <MessageSquare className="h-3 w-3" />
@@ -1022,7 +1045,7 @@ export default function CustomerFolderSystem({
                           <button
                             type="button"
                             onClick={() => handleTriggerPromisedReminder(cust, 'sms')}
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-800 text-slate-700 dark:text-zinc-200 text-[11px] font-extrabold cursor-pointer"
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[var(--line)] bg-[var(--card)] text-[var(--ink)] hover:bg-[var(--bg)] text-[11px] font-extrabold cursor-pointer transition-colors"
                             title="Open SMS Reminder"
                           >
                             <Send className="h-3 w-3" />
@@ -1056,14 +1079,14 @@ export default function CustomerFolderSystem({
                   }
                   className={`min-h-[44px] px-3 rounded-xl border flex items-center gap-2 text-xs font-bold transition-colors cursor-pointer shrink-0 ${
                     allFilteredSelected || selectedBulkIds.length > 0
-                      ? 'bg-emerald-50 dark:bg-emerald-950/50 border-[#059669] text-[#064E3B] dark:text-emerald-300'
-                      : 'bg-white dark:bg-zinc-900 border-slate-300 dark:border-zinc-700 text-slate-600 dark:text-zinc-300 hover:bg-slate-50'
+                      ? 'bg-[var(--good)]/12 border-[var(--good)] text-[var(--good)]'
+                      : 'bg-[var(--card)] border-[var(--line)] text-[var(--mute)] hover:text-[var(--ink)] hover:bg-[var(--bg2)]'
                   }`}
                 >
                   {allFilteredSelected ? (
-                    <CheckSquare className="h-4 w-4 text-[#059669]" />
+                    <CheckSquare className="h-4 w-4 text-[var(--good)]" />
                   ) : (
-                    <Square className="h-4 w-4 text-slate-400" />
+                    <Square className="h-4 w-4 text-[var(--mute)]" />
                   )}
                   <span className="hidden sm:inline">
                     {selectedBulkIds.length > 0
@@ -1077,7 +1100,7 @@ export default function CustomerFolderSystem({
 
               {/* Search Input */}
               <div className="relative flex-1 min-w-0">
-                <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4.5 w-4.5 text-slate-400 pointer-events-none" />
+                <Search className="absolute start-4 top-1/2 -translate-y-1/2 h-4.5 w-4.5 text-[var(--mute)] pointer-events-none" />
                 <input
                   id="customer-folder-search"
                   type="text"
@@ -1088,13 +1111,13 @@ export default function CustomerFolderSystem({
                       ? `Search ${customers.length} Customer Accounts...`
                       : `${customers.length} گاہک کھاتے تلاش کریں...`
                   }
-                  className="w-full ltr:pl-11 rtl:pr-11 ltr:pr-9 rtl:pl-9 py-2.5 min-h-[44px] rounded-xl border border-slate-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-sm font-bold text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-zinc-500 focus:outline-none focus:ring-2 focus:ring-[#059669] shadow-2xs"
+                  className="w-full ps-11 pe-9 py-2.5 min-h-[44px] rounded-xl border border-[var(--line)] bg-[var(--card)] text-[16px] sm:text-sm font-bold text-[var(--ink)] placeholder:text-[var(--mute)]/70 focus:outline-none focus:ring-2 focus:ring-[var(--gold)] shadow-2xs"
                 />
                 {folderSearch && (
                   <button
                     type="button"
                     onClick={() => setFolderSearch('')}
-                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 dark:hover:text-zinc-200 cursor-pointer"
+                    className="absolute end-3.5 top-1/2 -translate-y-1/2 text-[var(--mute)] hover:text-[var(--ink)] cursor-pointer"
                   >
                     <X className="h-4 w-4" />
                   </button>
@@ -1108,23 +1131,23 @@ export default function CustomerFolderSystem({
                 title={language === 'en' ? 'Filter & Sort Customers' : 'فلٹر اور ترتیب'}
                 className={`min-h-[44px] min-w-[44px] rounded-xl border flex items-center justify-center transition-colors cursor-pointer ${
                   showFilterBar || folderFilter !== 'all'
-                    ? 'bg-emerald-50 dark:bg-emerald-950/50 text-[#059669] border-[#059669]'
-                    : 'bg-white dark:bg-zinc-900 border-slate-200 dark:border-zinc-800 hover:bg-slate-100 dark:hover:bg-zinc-800 text-[#059669]'
+                    ? 'bg-[var(--gold)]/15 text-[var(--gold)] border-[var(--gold)]'
+                    : 'bg-[var(--card)] border-[var(--line)] hover:bg-[var(--bg2)] text-[var(--ink)]'
                 }`}
               >
                 <Filter className="h-4.5 w-4.5 stroke-[2.2]" />
               </button>
 
               {/* View Mode Toggle (List Rows vs Folder Grid) */}
-              <div className="hidden sm:flex items-center p-1 bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-xl shrink-0">
+              <div className="hidden sm:flex items-center p-1 bg-[var(--card)] border border-[var(--line)] rounded-xl shrink-0">
                 <button
                   type="button"
                   onClick={() => setViewMode('row')}
                   title={language === 'en' ? 'Party List View' : 'فہرست'}
                   className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
                     viewMode === 'row'
-                      ? 'bg-[#064E3B] text-white shadow-2xs'
-                      : 'text-slate-400 hover:text-slate-700 dark:hover:text-zinc-200'
+                      ? 'bg-[var(--gold)] text-[var(--gi)] shadow-2xs'
+                      : 'text-[var(--mute)] hover:text-[var(--ink)]'
                   }`}
                 >
                   <List className="h-4 w-4" />
@@ -1135,8 +1158,8 @@ export default function CustomerFolderSystem({
                   title={language === 'en' ? 'Folder Card Grid' : 'فولڈر کارڈز'}
                   className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
                     viewMode === 'grid'
-                      ? 'bg-[#064E3B] text-white shadow-2xs'
-                      : 'text-slate-400 hover:text-slate-700 dark:hover:text-zinc-200'
+                      ? 'bg-[var(--gold)] text-[var(--gi)] shadow-2xs'
+                      : 'text-[var(--mute)] hover:text-[var(--ink)]'
                   }`}
                 >
                   <LayoutGrid className="h-4 w-4" />
@@ -1148,13 +1171,13 @@ export default function CustomerFolderSystem({
             <AnimatePresence>
               {selectedBulkIds.length > 0 && (
                 <motion.div
-                  initial={{ opacity: 0, y: -8 }}
+                  initial={shouldReduceMotion ? false : { opacity: 0, y: -8 }}
                   animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -8 }}
-                  className="bg-meezan-header text-white rounded-2xl p-3.5 sm:px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-md"
+                  exit={shouldReduceMotion ? undefined : { opacity: 0, y: -8 }}
+                  className="bg-[#0b3327] border border-[#1b4a3b] text-[#f4efe2] rounded-2xl p-3.5 sm:px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-md"
                 >
                   <div className="flex items-center gap-3">
-                    <span className="inline-flex items-center justify-center h-7 px-2.5 rounded-lg bg-[#D4AF37] text-[#042F24] font-mono font-extrabold text-xs">
+                    <span className="inline-flex items-center justify-center h-7 px-2.5 rounded-lg bg-[#d9b449] text-[#06241b] font-mono font-extrabold text-xs">
                       {selectedBulkIds.length}
                     </span>
                     <div>
@@ -1163,7 +1186,7 @@ export default function CustomerFolderSystem({
                           ? `${selectedBulkIds.length} Customer Account(s) Selected`
                           : `${selectedBulkIds.length} گاہک کھاتے منتخب ہیں`}
                       </div>
-                      <div className="text-[11px] text-emerald-100/90 font-mono">
+                      <div className="text-[11px] text-[#9fb8ac] font-mono">
                         {language === 'en' ? 'Combined Receivable:' : 'مجموعی بقایا:'} Rs{' '}
                         {selectedBulkCustomers
                           .reduce((acc, c) => acc + (c.balance > 0 ? c.balance : 0), 0)
@@ -1176,7 +1199,7 @@ export default function CustomerFolderSystem({
                     <button
                       type="button"
                       onClick={() => setSelectedBulkIds([])}
-                      className="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold transition-colors cursor-pointer"
+                      className="px-3 py-2 rounded-xl bg-[#0e3a2d] hover:bg-[#134a3a] border border-[#1b4a3b] text-[#f4efe2] text-xs font-bold transition-colors cursor-pointer"
                     >
                       {language === 'en' ? 'Clear Selection' : 'ختم کریں'}
                     </button>
@@ -1184,7 +1207,7 @@ export default function CustomerFolderSystem({
                       id="open-bulk-whatsapp-modal-btn"
                       type="button"
                       onClick={openBulkDispatcherModal}
-                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#D4AF37] hover:bg-[#C5A028] text-[#042F24] text-xs font-extrabold shadow-xs transition-all cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#d9b449] hover:brightness-105 text-[#06241b] text-xs font-extrabold shadow-xs transition-all cursor-pointer"
                     >
                       <MessageSquare className="h-3.5 w-3.5" />
                       <span>
@@ -1200,7 +1223,7 @@ export default function CustomerFolderSystem({
 
             {/* Status & Balance Filter Bar */}
             {(showFilterBar || folderFilter !== 'all') && (
-              <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-2.5 p-3 bg-white dark:bg-zinc-900 border border-slate-200/80 dark:border-zinc-800 rounded-2xl shadow-2xs">
+              <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-2.5 p-3 bg-[var(--card)] border border-[var(--line)] rounded-2xl shadow-2xs">
                 <div className="flex flex-wrap items-center gap-1.5">
                   {(
                     [
@@ -1220,8 +1243,8 @@ export default function CustomerFolderSystem({
                       onClick={() => setFolderFilter(tab.id)}
                       className={`px-3 py-1.5 text-xs font-extrabold rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
                         folderFilter === tab.id
-                          ? 'bg-[#064E3B] text-white shadow-2xs'
-                          : 'bg-slate-100 dark:bg-zinc-800 text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white'
+                          ? 'bg-[var(--gold)] text-[var(--gi)] shadow-2xs'
+                          : 'bg-[var(--bg2)] text-[var(--mute)] hover:text-[var(--ink)]'
                       }`}
                     >
                       {language === 'en' ? tab.labelEn : tab.labelUr}
@@ -1234,7 +1257,7 @@ export default function CustomerFolderSystem({
                     value={folderSort}
                     onChange={(e) => setFolderSort(e.target.value as any)}
                     aria-label="Sort customer folders"
-                    className="w-full lg:w-auto px-3 py-2 min-h-[38px] rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-800 text-xs font-bold text-slate-700 dark:text-zinc-200 focus:outline-none cursor-pointer"
+                    className="w-full lg:w-auto px-3 py-2 min-h-[38px] rounded-xl border border-[var(--line)] bg-[var(--bg2)] text-xs font-bold text-[var(--ink)] focus:outline-none cursor-pointer"
                   >
                     <option value="updated">{language === 'en' ? 'Sort: Recent Activity' : 'ترتیب: حالیہ سرگرمی'}</option>
                     <option value="balance">{language === 'en' ? 'Sort: Highest Balance' : 'ترتیب: زیادہ بقایا'}</option>
@@ -1249,11 +1272,11 @@ export default function CustomerFolderSystem({
 
           {/* Customer List Rendering */}
           {filteredFolders.length === 0 ? (
-            <div className="bg-white dark:bg-zinc-900 border border-slate-200/80 dark:border-zinc-800 rounded-2xl p-12 text-center shadow-2xs">
-              <div className="mx-auto h-14 w-14 rounded-2xl bg-emerald-50 dark:bg-zinc-800 flex items-center justify-center text-[#059669] mb-3">
+            <div className="bg-[var(--card)] border border-[var(--line)] rounded-[18px] p-12 text-center">
+              <div className="mx-auto h-14 w-14 rounded-2xl bg-[var(--bg2)] border border-[var(--line)] flex items-center justify-center text-[var(--gold)] mb-3">
                 <UserPlus className="h-7 w-7" />
               </div>
-              <h3 className="text-base font-extrabold text-slate-900 dark:text-white mb-1">
+              <h3 className="text-base font-extrabold text-[var(--ink)] mb-1">
                 {customers.length === 0
                   ? language === 'en'
                     ? 'No Customers Added Yet'
@@ -1262,11 +1285,11 @@ export default function CustomerFolderSystem({
                   ? 'No Matching Customers'
                   : 'تلاش کے مطابق کوئی گاہک نہیں ملا'}
               </h3>
-              <p className="text-xs text-slate-500 dark:text-zinc-400 max-w-sm mx-auto">
+              <p className="text-xs text-[var(--mute)] max-w-sm mx-auto">
                 {customers.length === 0
                   ? language === 'en'
-                    ? 'Tap "+ ADD CUSTOMER" below to create your first customer party ledger and track receivables and payables.'
-                    : 'پہلا گاہک کھاتہ بنانے کے لیے نیچے نیا گاہک بٹن دبائیں۔'
+                    ? 'Tap "+ Add customer" above to create your first customer party ledger and track receivables and payables.'
+                    : 'پہلا گاہک کھاتہ بنانے کے لیے اوپر نیا گاہک بٹن دبائیں۔'
                   : language === 'en'
                   ? 'Try clearing your search query or switching the status filter.'
                   : 'اپنی تلاش یا فلٹر تبدیل کر کے دوبارہ کوشش کریں۔'}
@@ -1279,7 +1302,7 @@ export default function CustomerFolderSystem({
                       setFolderSearch('');
                       setFolderFilter('all');
                     }}
-                    className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-slate-300 dark:border-zinc-700 text-xs font-bold text-slate-700 dark:text-zinc-300 hover:bg-slate-50 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-[var(--line)] text-xs font-bold text-[var(--ink)] hover:bg-[var(--bg2)] transition-colors cursor-pointer"
                   >
                     {language === 'en' ? 'Reset Filters' : 'فلٹر صاف کریں'}
                   </button>
@@ -1288,7 +1311,7 @@ export default function CustomerFolderSystem({
             </div>
           ) : viewMode === 'row' ? (
             /* PARTY LIST ROWS WITH BULK CHECKBOX, STATUS BADGE & PROMISED DATE */
-            <div className="bg-white dark:bg-zinc-900 border border-slate-200/80 dark:border-zinc-800 rounded-2xl overflow-hidden shadow-2xs divide-y divide-slate-200/80 dark:divide-zinc-800">
+            <div className="bg-[var(--card)] border border-[var(--line)] rounded-[18px] overflow-hidden divide-y divide-[var(--line)]">
               {filteredFolders.map((customer, idx) => {
                 const isReceivable = customer.balance > 0;
                 const timestampLabel = formatPartyTimestamp(customer);
@@ -1299,9 +1322,9 @@ export default function CustomerFolderSystem({
                   <motion.div
                     key={customer.id}
                     id={`customer-folder-${customer.id}`}
-                    initial={{ opacity: 0, y: 8 }}
+                    initial={shouldReduceMotion ? false : { opacity: 0, y: 8 }}
                     animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.2, delay: Math.min(idx * 0.025, 0.25) }}
+                    transition={shouldReduceMotion ? { duration: 0 } : { duration: 0.2, delay: Math.min(idx * 0.025, 0.25) }}
                     onClick={() => onSelectCustomer(customer.id)}
                     role="button"
                     tabIndex={0}
@@ -1313,8 +1336,8 @@ export default function CustomerFolderSystem({
                     }}
                     className={`group px-4 py-3.5 sm:px-5 sm:py-4 transition-colors cursor-pointer flex items-center justify-between gap-3 ${
                       isSelected
-                        ? 'bg-emerald-50/60 dark:bg-emerald-950/30'
-                        : 'bg-white dark:bg-zinc-900 hover:bg-emerald-50/30 dark:hover:bg-zinc-800/50'
+                        ? 'bg-[var(--good)]/10'
+                        : 'bg-[var(--card)] hover:bg-[var(--bg2)]/70'
                     }`}
                   >
                     {/* Left: Bulk Checkbox + Avatar + Customer Details */}
@@ -1323,10 +1346,10 @@ export default function CustomerFolderSystem({
                         type="button"
                         onClick={(e) => toggleCustomerSelection(customer.id, e)}
                         aria-label={`Select ${customer.name}`}
-                        className="p-1 rounded-md text-slate-400 hover:text-[#059669] focus:outline-none cursor-pointer shrink-0"
+                        className="p-1 rounded-md text-[var(--mute)] hover:text-[var(--gold)] focus:outline-none cursor-pointer shrink-0"
                       >
                         {isSelected ? (
-                          <CheckSquare className="h-4.5 w-4.5 text-[#059669]" />
+                          <CheckSquare className="h-4.5 w-4.5 text-[var(--good)]" />
                         ) : (
                           <Square className="h-4.5 w-4.5" />
                         )}
@@ -1336,17 +1359,17 @@ export default function CustomerFolderSystem({
 
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2 flex-wrap">
-                          <h3 className="text-[15px] sm:text-base font-extrabold text-slate-900 dark:text-white truncate leading-snug">
+                          <h3 className="text-[15px] sm:text-base font-extrabold text-[var(--ink)] truncate leading-snug">
                             {customer.name}
                           </h3>
                           {renderAccountStatusBadge(customer)}
                         </div>
                         <div className="flex items-center gap-2 mt-0.5 flex-wrap">
-                          <span className="text-xs text-outline-label">
+                          <span className="text-xs text-[var(--mute)]">
                             {timestampLabel}
                           </span>
                           {customer.phone && (
-                            <span className="hidden sm:inline-block text-[11px] font-mono text-slate-400 dark:text-zinc-500">
+                            <span className="hidden sm:inline-block text-[11px] font-mono text-[var(--mute)]">
                               • {customer.phone}
                             </span>
                           )}
@@ -1354,10 +1377,10 @@ export default function CustomerFolderSystem({
                             <span
                               className={`inline-flex items-center gap-1 text-[11px] font-mono font-bold px-2 py-0.5 rounded-md ${
                                 sum?.isPromisedOverdue
-                                  ? 'bg-red-50 text-red-700 dark:bg-red-950/50 dark:text-red-300'
+                                  ? 'bg-[#b91c1c]/10 text-[#b91c1c] dark:bg-[#f08a6b]/15 dark:text-[#f08a6b]'
                                   : sum?.isPromisedDueToday
-                                  ? 'bg-amber-100 text-amber-900 dark:bg-amber-950/60 dark:text-amber-300'
-                                  : 'bg-emerald-50 text-[#064E3B] dark:bg-zinc-800 dark:text-emerald-300'
+                                  ? 'bg-[var(--gold)]/15 text-[var(--gold)]'
+                                  : 'bg-[var(--good)]/12 text-[var(--good)]'
                               }`}
                             >
                               <CalendarClock className="h-3 w-3 shrink-0" />
@@ -1372,21 +1395,21 @@ export default function CustomerFolderSystem({
 
                     {/* Right: Amount + Quick Actions */}
                     <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-                      <div className="text-right">
+                      <div className="text-end">
                         <div
                           className={`text-base sm:text-lg font-extrabold tabular-nums leading-tight ${
                             customer.balance === 0
-                              ? 'text-slate-400 dark:text-zinc-500'
+                              ? 'text-[var(--mute)]'
                               : isReceivable
-                              ? 'text-receivable-maroon'
-                              : 'text-payable-green'
+                              ? 'text-[#b91c1c] dark:text-[#f08a6b]'
+                              : 'text-[var(--good)]'
                           }`}
                         >
                           {hideBalance
                             ? 'Rs •••••'
                             : `Rs ${Math.abs(customer.balance).toLocaleString()}`}
                         </div>
-                        <span className="block text-[11px] sm:text-xs text-outline-label mt-0.5">
+                        <span className="block text-[11px] sm:text-xs text-[var(--mute)] mt-0.5">
                           {customer.balance === 0
                             ? language === 'en'
                               ? 'Settled'
@@ -1410,7 +1433,7 @@ export default function CustomerFolderSystem({
                           type="button"
                           onClick={(e) => openPromisedDateModal(customer, e)}
                           title={language === 'en' ? 'Set Promised Payment Date' : 'وعدہ تاریخ مقرر کریں'}
-                          className="p-1.5 rounded-lg text-amber-600 hover:bg-amber-50 dark:hover:bg-zinc-800 cursor-pointer"
+                          className="p-1.5 rounded-lg text-[var(--gold)] hover:bg-[var(--gold)]/15 cursor-pointer"
                         >
                           <CalendarClock className="h-3.5 w-3.5" />
                         </button>
@@ -1418,7 +1441,7 @@ export default function CustomerFolderSystem({
                           type="button"
                           onClick={() => setReportCustomer(customer)}
                           title={language === 'en' ? 'Share Full Report' : 'مکمل رپورٹ شیئر کریں'}
-                          className="p-1.5 rounded-lg text-[#059669] hover:bg-emerald-50 dark:hover:bg-zinc-800 cursor-pointer"
+                          className="p-1.5 rounded-lg text-[var(--good)] hover:bg-[var(--good)]/15 cursor-pointer"
                         >
                           <Share2 className="h-3.5 w-3.5" />
                         </button>
@@ -1426,7 +1449,7 @@ export default function CustomerFolderSystem({
                           type="button"
                           onClick={(e) => openEditCustomerModal(customer, e)}
                           title={language === 'en' ? 'Edit Customer' : 'ترمیم'}
-                          className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-zinc-200 hover:bg-slate-100 dark:hover:bg-zinc-800 cursor-pointer"
+                          className="p-1.5 rounded-lg text-[var(--mute)] hover:text-[var(--ink)] hover:bg-[var(--bg2)] cursor-pointer"
                         >
                           <Edit3 className="h-3.5 w-3.5" />
                         </button>
@@ -1435,7 +1458,7 @@ export default function CustomerFolderSystem({
                             type="button"
                             onClick={() => onDeleteCustomer(customer.id)}
                             title={language === 'en' ? 'Delete Customer' : 'حذف'}
-                            className="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30 cursor-pointer"
+                            className="p-1.5 rounded-lg text-[var(--mute)] hover:text-[#b91c1c] dark:hover:text-[#f08a6b] hover:bg-[#b91c1c]/10 dark:hover:bg-[#f08a6b]/15 cursor-pointer"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                           </button>
@@ -1458,10 +1481,10 @@ export default function CustomerFolderSystem({
                   <motion.div
                     key={customer.id}
                     id={`customer-folder-card-${customer.id}`}
-                    initial={{ opacity: 0, y: 12 }}
+                    initial={shouldReduceMotion ? false : { opacity: 0, y: 12 }}
                     animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.25, delay: Math.min(idx * 0.03, 0.3) }}
-                    whileHover={{ y: -3 }}
+                    transition={shouldReduceMotion ? { duration: 0 } : { duration: 0.25, delay: Math.min(idx * 0.03, 0.3) }}
+                    whileHover={shouldReduceMotion ? undefined : { y: -3 }}
                     onClick={() => onSelectCustomer(customer.id)}
                     role="button"
                     tabIndex={0}
@@ -1471,10 +1494,10 @@ export default function CustomerFolderSystem({
                         onSelectCustomer(customer.id);
                       }
                     }}
-                    className={`group relative bg-white dark:bg-zinc-900 border rounded-2xl p-5 transition-all duration-150 hover:shadow-md cursor-pointer flex flex-col justify-between ${
+                    className={`group relative bg-[var(--card)] border rounded-[18px] p-5 transition-all duration-150 hover:shadow-md cursor-pointer flex flex-col justify-between ${
                       isSelected
-                        ? 'border-[#059669] ring-2 ring-[#059669]/20'
-                        : 'border-slate-200/90 dark:border-zinc-800 hover:border-[#059669]/60'
+                        ? 'border-[var(--good)] ring-2 ring-[var(--good)]/20'
+                        : 'border-[var(--line)] hover:border-[var(--gold)]/60'
                     }`}
                   >
                     <div>
@@ -1483,21 +1506,21 @@ export default function CustomerFolderSystem({
                           <button
                             type="button"
                             onClick={(e) => toggleCustomerSelection(customer.id, e)}
-                            className="p-1 rounded-md text-slate-400 hover:text-[#059669] cursor-pointer shrink-0"
+                            className="p-1 rounded-md text-[var(--mute)] hover:text-[var(--gold)] cursor-pointer shrink-0"
                           >
                             {isSelected ? (
-                              <CheckSquare className="h-4 w-4 text-[#059669]" />
+                              <CheckSquare className="h-4 w-4 text-[var(--good)]" />
                             ) : (
                               <Square className="h-4 w-4" />
                             )}
                           </button>
                           <PartyAvatar name={customer.name} size="md" />
                           <div className="min-w-0">
-                            <h3 className="text-sm font-extrabold text-slate-900 dark:text-white truncate">
+                            <h3 className="text-sm font-extrabold text-[var(--ink)] truncate">
                               {customer.name}
                             </h3>
-                            <p className="text-xs font-mono tabular-nums text-slate-500 dark:text-zinc-400 flex items-center gap-1.5 mt-0.5 truncate">
-                              <Phone className="h-3 w-3 shrink-0 text-slate-400" />
+                            <p className="text-xs font-mono tabular-nums text-[var(--mute)] flex items-center gap-1.5 mt-0.5 truncate">
+                              <Phone className="h-3 w-3 shrink-0 text-[var(--mute)]" />
                               <span>{customer.phone}</span>
                             </p>
                           </div>
@@ -1511,7 +1534,7 @@ export default function CustomerFolderSystem({
                             type="button"
                             onClick={(e) => openPromisedDateModal(customer, e)}
                             title={language === 'en' ? 'Set Promised Date' : 'وعدہ تاریخ'}
-                            className="p-1.5 rounded-lg text-amber-600 hover:bg-amber-50 dark:hover:bg-zinc-800 cursor-pointer"
+                            className="p-1.5 rounded-lg text-[var(--gold)] hover:bg-[var(--gold)]/15 cursor-pointer"
                           >
                             <CalendarClock className="h-3.5 w-3.5" />
                           </button>
@@ -1519,14 +1542,14 @@ export default function CustomerFolderSystem({
                             type="button"
                             onClick={() => setReportCustomer(customer)}
                             title={language === 'en' ? 'Share Full Report' : 'مکمل رپورٹ شیئر کریں'}
-                            className="p-1.5 rounded-lg text-[#059669] hover:bg-emerald-50 dark:hover:bg-zinc-800 cursor-pointer"
+                            className="p-1.5 rounded-lg text-[var(--good)] hover:bg-[var(--good)]/15 cursor-pointer"
                           >
                             <Share2 className="h-3.5 w-3.5" />
                           </button>
                           <button
                             type="button"
                             onClick={(e) => openEditCustomerModal(customer, e)}
-                            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-zinc-200 hover:bg-slate-100 dark:hover:bg-zinc-800 cursor-pointer"
+                            className="p-1.5 rounded-lg text-[var(--mute)] hover:text-[var(--ink)] hover:bg-[var(--bg2)] cursor-pointer"
                           >
                             <Edit3 className="h-3.5 w-3.5" />
                           </button>
@@ -1536,16 +1559,16 @@ export default function CustomerFolderSystem({
                       <div className="mb-3 flex items-center justify-between gap-2 flex-wrap">
                         {renderAccountStatusBadge(customer)}
                         {customer.promisedPaymentDate && (
-                          <span className="text-[11px] font-mono font-semibold text-amber-700 dark:text-amber-300 flex items-center gap-1">
+                          <span className="text-[11px] font-mono font-semibold text-[var(--gold)] flex items-center gap-1">
                             <CalendarClock className="h-3 w-3" />
                             {customer.promisedPaymentDate}
                           </span>
                         )}
                       </div>
 
-                      <div className="py-3 px-3.5 rounded-xl bg-[#FAF9F6] dark:bg-zinc-950/70 border border-slate-100 dark:border-zinc-800/80 mb-3.5 flex items-center justify-between">
+                      <div className="py-3 px-3.5 rounded-xl bg-[var(--bg2)] border border-[var(--line)] mb-3.5 flex items-center justify-between">
                         <div>
-                          <span className="text-xs text-outline-label block">
+                          <span className="text-xs text-[var(--mute)] block">
                             {customer.balance === 0
                               ? language === 'en'
                                 ? 'Settled'
@@ -1558,17 +1581,17 @@ export default function CustomerFolderSystem({
                               ? "You'll Give"
                               : 'آپ دیں گے'}
                           </span>
-                          <span className="text-[11px] text-slate-400">
+                          <span className="text-[11px] text-[var(--mute)]">
                             {formatPartyTimestamp(customer)}
                           </span>
                         </div>
                         <div
                           className={`text-lg font-extrabold tabular-nums ${
                             customer.balance === 0
-                              ? 'text-slate-500'
+                              ? 'text-[var(--mute)]'
                               : isReceivable
-                              ? 'text-receivable-maroon'
-                              : 'text-payable-green'
+                              ? 'text-[#b91c1c] dark:text-[#f08a6b]'
+                              : 'text-[var(--good)]'
                           }`}
                         >
                           {hideBalance
@@ -1578,15 +1601,15 @@ export default function CustomerFolderSystem({
                       </div>
                     </div>
 
-                    <div className="pt-2 border-t border-slate-100 dark:border-zinc-800/80 flex items-center justify-between text-xs text-slate-500 dark:text-zinc-400">
+                    <div className="pt-2 border-t border-[var(--line)] flex items-center justify-between text-xs text-[var(--mute)]">
                       <div className="flex items-center gap-1.5 font-mono tabular-nums">
-                        <FileText className="h-3.5 w-3.5 text-slate-400" />
+                        <FileText className="h-3.5 w-3.5 text-[var(--mute)]" />
                         <span>
                           {summary?.txCount || 0} {language === 'en' ? 'entries' : 'لین دین'}
                         </span>
                       </div>
 
-                      <span className="font-extrabold text-[#059669] dark:text-[#D4AF37] group-hover:underline flex items-center gap-1">
+                      <span className="font-extrabold text-[var(--gold)] group-hover:underline flex items-center gap-1">
                         <span>{language === 'en' ? 'Open Ledger' : 'کھاتہ کھولیں'}</span>
                         <span aria-hidden="true">→</span>
                       </span>
@@ -1597,37 +1620,21 @@ export default function CustomerFolderSystem({
             </div>
           )}
 
-          {/* PROMINENT FLOATING EMERALD "+ ADD CUSTOMER" BUTTON */}
-          <div className="fixed bottom-20 md:bottom-8 right-4 sm:right-8 z-30">
-            <motion.button
-              whileHover={{ y: -2, scale: 1.02 }}
-              whileTap={{ scale: 0.97 }}
-              id="add-customer-btn"
-              type="button"
-              onClick={openAddCustomerModal}
-              className="flex items-center gap-2.5 px-6 py-3.5 min-h-[50px] rounded-2xl bg-meezan-btn text-white shadow-lg cursor-pointer"
-            >
-              <UserPlus className="h-5 w-5 text-[#D4AF37] stroke-[2.5]" />
-              <span className="text-sm sm:text-base font-extrabold tracking-wide uppercase">
-                {language === 'en' ? 'ADD CUSTOMER' : 'نیا گاہک'}
-              </span>
-            </motion.button>
-          </div>
         </>
       ) : (
         /* ===================================================================== */
         /* VIEW 2: OPEN CUSTOMER FOLDER DETAIL PAGE & DEDICATED LEDGER           */
         /* ===================================================================== */
         <motion.div
-          initial={{ opacity: 0, y: 10 }}
+          initial={shouldReduceMotion ? false : { opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.25 }}
+          transition={shouldReduceMotion ? { duration: 0 } : { duration: 0.25 }}
           className="space-y-5"
         >
           {/* Top Breadcrumb & Customer Folder Header Card */}
-          <div className="bg-white dark:bg-zinc-900 border border-slate-200/90 dark:border-zinc-800 rounded-2xl p-4 sm:p-5 shadow-2xs space-y-4 sm:space-y-5">
+          <div className="bg-[var(--card)] border border-[var(--line)] rounded-[18px] p-4 sm:p-5 shadow-2xs space-y-4 sm:space-y-5">
             {/* Back Navigation & Folder Actions */}
-            <div className="flex flex-wrap items-center justify-between gap-2.5 pb-3.5 border-b border-slate-100 dark:border-zinc-800">
+            <div className="flex flex-wrap items-center justify-between gap-2.5 pb-3.5 border-b border-[var(--line)]">
               <button
                 id="back-to-folders-btn"
                 type="button"
@@ -1638,9 +1645,9 @@ export default function CustomerFolderSystem({
                   setDateFrom('');
                   setDateTo('');
                 }}
-                className="inline-flex items-center gap-1.5 text-xs font-extrabold text-slate-700 dark:text-zinc-300 hover:text-[#059669] transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[var(--ink)] hover:text-[var(--gold)] transition-colors cursor-pointer"
               >
-                <ArrowLeft className="h-4 w-4 shrink-0" />
+                <ArrowLeft className="h-4 w-4 shrink-0 rtl:rotate-180" />
                 <span>{language === 'en' ? 'Back to Customers' : 'واپس تمام گاہک کھاتوں پر'}</span>
               </button>
 
@@ -1648,7 +1655,7 @@ export default function CustomerFolderSystem({
                 <button
                   type="button"
                   onClick={() => openPromisedDateModal(selectedCustomer)}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-xs font-extrabold text-amber-800 dark:text-amber-300 hover:bg-amber-100/70 transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[var(--gold)]/15 border border-[var(--gold)]/35 text-xs font-extrabold text-[var(--gold)] hover:bg-[var(--gold)]/25 transition-colors cursor-pointer"
                 >
                   <CalendarClock className="h-3.5 w-3.5" />
                   <span>
@@ -1664,7 +1671,7 @@ export default function CustomerFolderSystem({
                   id="header-share-full-report-btn"
                   type="button"
                   onClick={() => setReportCustomer(selectedCustomer)}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-emerald-50 dark:bg-zinc-800 border border-[#059669]/40 text-xs font-extrabold text-[#064E3B] dark:text-emerald-400 hover:bg-emerald-100/70 transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[var(--good)]/12 border border-[var(--good)]/35 text-xs font-extrabold text-[var(--good)] hover:bg-[var(--good)]/20 transition-colors cursor-pointer"
                 >
                   <Share2 className="h-3.5 w-3.5" />
                   <span>{language === 'en' ? 'Share Full Report' : 'مکمل رپورٹ شیئر کریں'}</span>
@@ -1673,7 +1680,7 @@ export default function CustomerFolderSystem({
                 <button
                   type="button"
                   onClick={() => openEditCustomerModal(selectedCustomer)}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-zinc-800 text-xs font-bold text-slate-700 dark:text-zinc-300 hover:bg-slate-50 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-[var(--line)] text-xs font-bold text-[var(--ink)] hover:bg-[var(--bg2)] transition-colors cursor-pointer"
                 >
                   <Edit3 className="h-3.5 w-3.5" />
                   <span>{language === 'en' ? 'Edit Profile' : 'پروفائل ترمیم'}</span>
@@ -1683,7 +1690,7 @@ export default function CustomerFolderSystem({
                   <button
                     type="button"
                     onClick={() => onDeleteCustomer(selectedCustomer.id)}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-red-200/80 dark:border-red-950 text-xs font-bold text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-[#b91c1c]/30 dark:border-[#f08a6b]/30 text-xs font-bold text-[#b91c1c] dark:text-[#f08a6b] hover:bg-[#b91c1c]/10 dark:hover:bg-[#f08a6b]/15 transition-colors cursor-pointer"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                     <span>{language === 'en' ? 'Delete' : 'حذف کریں'}</span>
@@ -1698,23 +1705,23 @@ export default function CustomerFolderSystem({
                 <PartyAvatar name={selectedCustomer.name} size="lg" />
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2.5 flex-wrap">
-                    <h2 className="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white tracking-tight break-words">
+                    <h2 className="text-lg sm:text-xl font-extrabold text-[var(--ink)] tracking-tight break-words">
                       {selectedCustomer.name}
                     </h2>
                     {renderAccountStatusBadge(selectedCustomer)}
                   </div>
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500 dark:text-zinc-400 mt-1">
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--mute)] mt-1">
                     <span className="inline-flex items-center gap-1 font-mono tabular-nums">
-                      <Phone className="h-3.5 w-3.5 text-slate-400 shrink-0" />
+                      <Phone className="h-3.5 w-3.5 text-[var(--mute)] shrink-0" />
                       {selectedCustomer.phone}
                     </span>
                     {selectedCustomer.email && (
                       <span className="inline-flex items-center gap-1 truncate max-w-[220px]">
-                        <Mail className="h-3.5 w-3.5 text-slate-400 shrink-0" />
+                        <Mail className="h-3.5 w-3.5 text-[var(--mute)] shrink-0" />
                         <span className="truncate">{selectedCustomer.email}</span>
                       </span>
                     )}
-                    <span className="text-xs text-outline-label">
+                    <span className="text-xs text-[var(--mute)]">
                       {formatPartyTimestamp(selectedCustomer)}
                     </span>
                   </div>
@@ -1727,7 +1734,7 @@ export default function CustomerFolderSystem({
                   id="folder-give-credit-btn"
                   type="button"
                   onClick={() => openAddTransactionModal('credit')}
-                  className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 min-h-[44px] rounded-xl bg-[#991B1B] hover:bg-[#7F1D1D] text-white text-xs font-extrabold shadow-xs transition-all cursor-pointer"
+                  className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 min-h-[44px] rounded-xl bg-[#b91c1c] hover:bg-[#991b1b] text-white text-xs font-extrabold shadow-xs transition-all cursor-pointer"
                 >
                   <ArrowUpRight className="h-4 w-4 shrink-0" />
                   <span className="truncate">
@@ -1739,7 +1746,7 @@ export default function CustomerFolderSystem({
                   id="folder-receive-payment-btn"
                   type="button"
                   onClick={() => openAddTransactionModal('debit')}
-                  className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 min-h-[44px] rounded-xl bg-meezan-btn text-white text-xs font-extrabold shadow-xs transition-colors cursor-pointer"
+                  className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 min-h-[44px] rounded-xl bg-[#0b7a52] hover:bg-[#096443] text-white text-xs font-extrabold shadow-xs transition-colors cursor-pointer"
                 >
                   <ArrowDownLeft className="h-4 w-4 shrink-0" />
                   <span className="truncate">
@@ -1751,7 +1758,7 @@ export default function CustomerFolderSystem({
                   id="share-full-report-btn"
                   type="button"
                   onClick={() => setReportCustomer(selectedCustomer)}
-                  className="col-span-2 sm:col-span-1 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 min-h-[44px] rounded-xl bg-[#042F24] hover:bg-[#064E3B] text-[#D4AF37] border border-[#D4AF37]/40 text-xs font-extrabold shadow-xs transition-all cursor-pointer"
+                  className="col-span-2 sm:col-span-1 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 min-h-[44px] rounded-xl bg-[var(--gold)] hover:brightness-105 text-[var(--gi)] text-xs font-extrabold shadow-xs transition-all cursor-pointer"
                 >
                   <Share2 className="h-4 w-4 shrink-0" />
                   <span className="truncate">
@@ -1763,7 +1770,7 @@ export default function CustomerFolderSystem({
                   id="folder-whatsapp-statement-btn"
                   type="button"
                   onClick={() => setIsStatementModalOpen(true)}
-                  className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 min-h-[44px] rounded-xl border border-emerald-200 dark:border-emerald-900 bg-emerald-50/70 dark:bg-emerald-950/40 hover:bg-emerald-100/80 text-emerald-800 dark:text-emerald-300 text-xs font-bold transition-colors cursor-pointer"
+                  className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 min-h-[44px] rounded-xl border border-[var(--good)]/35 bg-[var(--good)]/12 hover:bg-[var(--good)]/20 text-[var(--good)] text-xs font-bold transition-colors cursor-pointer"
                 >
                   <MessageSquare className="h-3.5 w-3.5 shrink-0" />
                   <span className="truncate">{language === 'en' ? 'WhatsApp' : 'واٹس ایپ'}</span>
@@ -1772,7 +1779,7 @@ export default function CustomerFolderSystem({
                 <a
                   id="folder-sms-btn"
                   href={getCustomerSmsUrl(selectedCustomer)}
-                  className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 min-h-[44px] rounded-xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 hover:bg-slate-50 dark:hover:bg-zinc-800 text-slate-700 dark:text-zinc-300 text-xs font-bold transition-colors"
+                  className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 min-h-[44px] rounded-xl border border-[var(--line)] bg-[var(--bg2)] hover:bg-[var(--bg)] text-[var(--ink)] text-xs font-bold transition-colors"
                 >
                   <Send className="h-3.5 w-3.5 shrink-0" />
                   <span className="truncate">{language === 'en' ? 'SMS' : 'ایس ایم ایس'}</span>
@@ -1782,26 +1789,26 @@ export default function CustomerFolderSystem({
 
             {/* 4 Financial Summary KPIs for this Customer Folder */}
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 pt-1">
-              <div className="p-3.5 sm:p-4 rounded-2xl bg-[#FAF9F6] dark:bg-zinc-950/60 border border-slate-200/70 dark:border-zinc-800/80">
-                <span className="text-xs text-outline-label block">
+              <div className="p-3.5 sm:p-4 rounded-2xl bg-[var(--bg2)] border border-[var(--line)]">
+                <span className="text-xs font-semibold text-[var(--mute)] block">
                   {language === 'en' ? 'Total Credit (Given)' : 'کل ادھار (Credit)'}
                 </span>
-                <span className="mt-1 block text-base sm:text-xl font-extrabold tabular-nums text-receivable-maroon break-words">
+                <span className="mt-1 block text-base sm:text-xl font-extrabold tabular-nums text-[#b91c1c] dark:text-[#f08a6b] break-words">
                   Rs {(selectedCustomerSummary?.totalCredit || 0).toLocaleString()}
                 </span>
               </div>
 
-              <div className="p-3.5 sm:p-4 rounded-2xl bg-[#FAF9F6] dark:bg-zinc-950/60 border border-slate-200/70 dark:border-zinc-800/80">
-                <span className="text-xs text-outline-label block">
+              <div className="p-3.5 sm:p-4 rounded-2xl bg-[var(--bg2)] border border-[var(--line)]">
+                <span className="text-xs font-semibold text-[var(--mute)] block">
                   {language === 'en' ? 'Total Received' : 'کل وصولی (Paid)'}
                 </span>
-                <span className="mt-1 block text-base sm:text-xl font-extrabold tabular-nums text-payable-green break-words">
+                <span className="mt-1 block text-base sm:text-xl font-extrabold tabular-nums text-[var(--good)] break-words">
                   Rs {(selectedCustomerSummary?.totalDebit || 0).toLocaleString()}
                 </span>
               </div>
 
-              <div className="p-3.5 sm:p-4 rounded-2xl bg-[#FAF9F6] dark:bg-zinc-950/60 border border-slate-200/70 dark:border-zinc-800/80">
-                <span className="text-xs text-outline-label block">
+              <div className="p-3.5 sm:p-4 rounded-2xl bg-[var(--bg2)] border border-[var(--line)]">
+                <span className="text-xs font-semibold text-[var(--mute)] block">
                   {selectedCustomer.balance >= 0
                     ? language === 'en'
                       ? "You'll Get (Balance)"
@@ -1813,21 +1820,21 @@ export default function CustomerFolderSystem({
                 <span
                   className={`mt-1 block text-base sm:text-xl font-extrabold tabular-nums break-words ${
                     selectedCustomer.balance === 0
-                      ? 'text-slate-600 dark:text-zinc-300'
+                      ? 'text-[var(--mute)]'
                       : selectedCustomer.balance > 0
-                      ? 'text-receivable-maroon'
-                      : 'text-payable-green'
+                      ? 'text-[#b91c1c] dark:text-[#f08a6b]'
+                      : 'text-[var(--good)]'
                   }`}
                 >
                   Rs {Math.abs(selectedCustomer.balance).toLocaleString()}
                 </span>
               </div>
 
-              <div className="p-3.5 sm:p-4 rounded-2xl bg-[#FAF9F6] dark:bg-zinc-950/60 border border-slate-200/70 dark:border-zinc-800/80">
-                <span className="text-xs text-outline-label block">
+              <div className="p-3.5 sm:p-4 rounded-2xl bg-[var(--bg2)] border border-[var(--line)]">
+                <span className="text-xs font-semibold text-[var(--mute)] block">
                   {language === 'en' ? 'Entries Count' : 'کل لین دین'}
                 </span>
-                <span className="mt-1 block text-base sm:text-xl font-extrabold tabular-nums text-slate-900 dark:text-white">
+                <span className="mt-1 block text-base sm:text-xl font-extrabold tabular-nums text-[var(--ink)]">
                   {selectedCustomerSummary?.txCount || 0}
                 </span>
               </div>
@@ -1835,15 +1842,15 @@ export default function CustomerFolderSystem({
           </div>
 
           {/* Customer Transaction History Section */}
-          <div className="bg-white dark:bg-zinc-900 border border-slate-200/90 dark:border-zinc-800 rounded-2xl p-4 sm:p-5 shadow-2xs space-y-4">
+          <div className="bg-[var(--card)] border border-[var(--line)] rounded-[18px] p-4 sm:p-5 shadow-2xs space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
-                <h3 className="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white">
+                <h3 className="text-sm sm:text-base font-extrabold text-[var(--ink)]">
                   {language === 'en'
                     ? `${selectedCustomer.name}'s Ledger Entries`
                     : `${selectedCustomer.name} کا لین دین ریکارڈ`}
                 </h3>
-                <p className="text-xs text-slate-500 dark:text-zinc-400">
+                <p className="text-xs text-[var(--mute)]">
                   {language === 'en'
                     ? 'Complete chronological transaction history and running balance.'
                     : 'اس گاہک کے کھاتہ سے منسلک تمام لین دین کی تفصیل۔'}
@@ -1855,9 +1862,9 @@ export default function CustomerFolderSystem({
                 <button
                   type="button"
                   onClick={() => setTxSortOrder((prev) => (prev === 'newest' ? 'oldest' : 'newest'))}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 text-xs font-bold text-slate-700 dark:text-zinc-300 hover:bg-slate-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-[var(--line)] bg-[var(--bg2)] text-xs font-bold text-[var(--ink)] hover:bg-[var(--bg)] transition-colors cursor-pointer"
                 >
-                  <ArrowUpDown className="h-3.5 w-3.5 text-[#059669]" />
+                  <ArrowUpDown className="h-3.5 w-3.5 text-[var(--gold)]" />
                   <span>
                     {txSortOrder === 'newest'
                       ? language === 'en'
@@ -1875,7 +1882,7 @@ export default function CustomerFolderSystem({
             {selectedCustomerEnrichedTxs.length > 0 && (
               <div className="grid grid-cols-1 md:grid-cols-12 gap-3 pt-1">
                 <div className="relative md:col-span-5">
-                  <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400 pointer-events-none" />
+                  <Search className="absolute start-3.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[var(--mute)] pointer-events-none" />
                   <input
                     type="text"
                     value={txSearch}
@@ -1885,7 +1892,7 @@ export default function CustomerFolderSystem({
                         ? 'Search notes, description, or amount...'
                         : 'تفصیل یا رقم تلاش کریں...'
                     }
-                    className="w-full ltr:pl-9 rtl:pr-9 pr-3 py-2 rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 text-xs font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#059669]"
+                    className="w-full ps-9 pe-3 py-2 rounded-xl border border-[var(--line)] bg-[var(--bg)] text-[16px] sm:text-xs font-semibold text-[var(--ink)] placeholder:text-[var(--mute)]/70 focus:outline-none focus:ring-2 focus:ring-[var(--gold)]"
                   />
                 </div>
 
@@ -1893,7 +1900,7 @@ export default function CustomerFolderSystem({
                   <select
                     value={txTypeFilter}
                     onChange={(e) => setTxTypeFilter(e.target.value as any)}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 text-xs font-bold text-slate-700 dark:text-zinc-300 focus:outline-none"
+                    className="w-full px-3 py-2 rounded-xl border border-[var(--line)] bg-[var(--bg)] text-xs font-bold text-[var(--ink)] focus:outline-none"
                   >
                     <option value="all">{language === 'en' ? 'All Entries' : 'تمام اقسام'}</option>
                     <option value="credit">{language === 'en' ? "You'll Get (Credit)" : 'ادھار (Credit)'}</option>
@@ -1907,14 +1914,14 @@ export default function CustomerFolderSystem({
                       type="date"
                       value={dateFrom}
                       onChange={(e) => setDateFrom(e.target.value)}
-                      className="flex-1 min-w-0 px-2.5 py-2 rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 text-xs font-mono text-slate-700 dark:text-zinc-300 focus:outline-none"
+                      className="flex-1 min-w-0 px-2.5 py-2 rounded-xl border border-[var(--line)] bg-[var(--bg)] text-xs font-mono text-[var(--ink)] focus:outline-none"
                     />
-                    <span className="text-xs text-slate-400 shrink-0">–</span>
+                    <span className="text-xs text-[var(--mute)] shrink-0">–</span>
                     <input
                       type="date"
                       value={dateTo}
                       onChange={(e) => setDateTo(e.target.value)}
-                      className="flex-1 min-w-0 px-2.5 py-2 rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 text-xs font-mono text-slate-700 dark:text-zinc-300 focus:outline-none"
+                      className="flex-1 min-w-0 px-2.5 py-2 rounded-xl border border-[var(--line)] bg-[var(--bg)] text-xs font-mono text-[var(--ink)] focus:outline-none"
                     />
                   </div>
                   {(txSearch || txTypeFilter !== 'all' || dateFrom || dateTo) && (
@@ -1926,7 +1933,7 @@ export default function CustomerFolderSystem({
                         setDateFrom('');
                         setDateTo('');
                       }}
-                      className="p-2 rounded-xl border border-slate-200 dark:border-zinc-800 text-slate-400 hover:text-slate-700 cursor-pointer shrink-0 flex items-center justify-center gap-1 text-xs"
+                      className="p-2 rounded-xl border border-[var(--line)] text-[var(--mute)] hover:text-[var(--ink)] cursor-pointer shrink-0 flex items-center justify-center gap-1 text-xs"
                     >
                       <X className="h-3.5 w-3.5" />
                     </button>
@@ -1937,14 +1944,14 @@ export default function CustomerFolderSystem({
 
             {/* Empty Folder State vs Populated Ledger */}
             {selectedCustomerEnrichedTxs.length === 0 ? (
-              <div className="py-12 px-4 text-center border border-dashed border-slate-200 dark:border-zinc-800 rounded-2xl">
-                <div className="mx-auto h-12 w-12 rounded-2xl bg-emerald-50 dark:bg-zinc-800 text-[#059669] flex items-center justify-center mb-3">
+              <div className="py-12 px-4 text-center border border-dashed border-[var(--line)] rounded-2xl">
+                <div className="mx-auto h-12 w-12 rounded-2xl bg-[var(--bg2)] border border-[var(--line)] text-[var(--gold)] flex items-center justify-center mb-3">
                   <FolderOpen className="h-6 w-6" />
                 </div>
-                <h4 className="text-sm font-extrabold text-slate-900 dark:text-white mb-1">
+                <h4 className="text-sm font-extrabold text-[var(--ink)] mb-1">
                   {language === 'en' ? 'No transactions yet' : 'ابھی کوئی لین دین موجود نہیں'}
                 </h4>
-                <p className="text-xs text-slate-500 dark:text-zinc-400 max-w-sm mx-auto mb-5">
+                <p className="text-xs text-[var(--mute)] max-w-sm mx-auto mb-5">
                   {language === 'en'
                     ? `Add your first credit or payment entry for ${selectedCustomer.name}.`
                     : `${selectedCustomer.name} کے کھاتہ میں پہلا اندراج شامل کریں۔`}
@@ -1952,7 +1959,7 @@ export default function CustomerFolderSystem({
                 <button
                   type="button"
                   onClick={() => openAddTransactionModal('credit')}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-meezan-btn text-white text-xs font-extrabold shadow-md cursor-pointer"
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[var(--gold)] text-[var(--gi)] text-xs font-extrabold shadow-md hover:brightness-105 cursor-pointer"
                 >
                   <Plus className="h-4 w-4" />
                   <span>
@@ -1961,7 +1968,7 @@ export default function CustomerFolderSystem({
                 </button>
               </div>
             ) : displayedCustomerTxs.length === 0 ? (
-              <div className="py-10 text-center text-xs text-slate-400">
+              <div className="py-10 text-center text-xs text-[var(--mute)]">
                 {language === 'en'
                   ? 'No transactions match the selected filters.'
                   : 'منتخب کردہ فلٹر کے مطابق کوئی لین دین نہیں ملا۔'}
@@ -1969,7 +1976,7 @@ export default function CustomerFolderSystem({
             ) : (
               <>
                 {/* MOBILE TRANSACTION CARDS (< md) */}
-                <div className="md:hidden divide-y divide-slate-100 dark:divide-zinc-800">
+                <div className="md:hidden divide-y divide-[var(--line)]">
                   {displayedCustomerTxs.slice(0, visibleTxLimit).map((tx) => {
                     const { dateStr, timeStr } = formatTxDateTime(tx);
                     const isCredit = tx.type === 'credit';
@@ -1979,7 +1986,7 @@ export default function CustomerFolderSystem({
                           <div>
                             <span
                               className={`inline-flex items-center gap-1 text-xs font-extrabold ${
-                                isCredit ? 'text-receivable-maroon' : 'text-payable-green'
+                                isCredit ? 'text-[#b91c1c] dark:text-[#f08a6b]' : 'text-[var(--good)]'
                               }`}
                             >
                               {isCredit ? (
@@ -1997,7 +2004,7 @@ export default function CustomerFolderSystem({
                                   : 'وصولی (Payment)'}
                               </span>
                             </span>
-                            <div className="flex items-center gap-1.5 text-xs text-outline-label mt-0.5">
+                            <div className="flex items-center gap-1.5 text-xs text-[var(--mute)] mt-0.5">
                               <span>{dateStr}</span>
                               {timeStr && (
                                 <>
@@ -2008,22 +2015,22 @@ export default function CustomerFolderSystem({
                             </div>
                           </div>
 
-                          <div className="text-right">
+                          <div className="text-end">
                             <div
                               className={`text-base font-extrabold tabular-nums ${
-                                isCredit ? 'text-receivable-maroon' : 'text-payable-green'
+                                isCredit ? 'text-[#b91c1c] dark:text-[#f08a6b]' : 'text-[var(--good)]'
                               }`}
                             >
                               Rs {tx.amount.toLocaleString()}
                             </div>
-                            <div className="text-[11px] font-bold text-slate-500 dark:text-zinc-400 mt-0.5">
+                            <div className="text-[11px] font-bold text-[var(--mute)] mt-0.5">
                               {language === 'en' ? 'Bal:' : 'بقایا:'} Rs {tx.runningBalance.toLocaleString()}
                             </div>
                           </div>
                         </div>
 
                         <div className="flex items-center justify-between gap-2 pt-1">
-                          <div className="text-xs text-slate-600 dark:text-zinc-300 break-words flex-1">
+                          <div className="text-xs text-[var(--mute)] break-words flex-1">
                             <TransactionDescriptionView
                               description={tx.description}
                               language={language}
@@ -2034,14 +2041,14 @@ export default function CustomerFolderSystem({
                               <button
                                 type="button"
                                 onClick={() => openEditTransactionModal(tx)}
-                                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 cursor-pointer"
+                                className="p-1.5 rounded-lg text-[var(--mute)] hover:text-[var(--ink)] cursor-pointer"
                               >
                                 <Edit3 className="h-3.5 w-3.5" />
                               </button>
                               <button
                                 type="button"
                                 onClick={() => onDeleteTransaction(tx.id)}
-                                className="p-1.5 rounded-lg text-slate-400 hover:text-red-600 cursor-pointer"
+                                className="p-1.5 rounded-lg text-[var(--mute)] hover:text-[#b91c1c] dark:hover:text-[#f08a6b] cursor-pointer"
                               >
                                 <Trash2 className="h-3.5 w-3.5" />
                               </button>
@@ -2054,19 +2061,19 @@ export default function CustomerFolderSystem({
                 </div>
 
                 {/* DESKTOP & TABLET TRANSACTION TABLE (md+) */}
-                <div className="hidden md:block overflow-x-auto border border-slate-100 dark:border-zinc-800/80 rounded-xl">
-                  <table className="w-full text-left border-collapse">
+                <div className="hidden md:block overflow-x-auto border border-[var(--line)] rounded-xl">
+                  <table className="w-full text-start border-collapse">
                     <thead>
-                      <tr className="border-b border-slate-100 dark:border-zinc-800 bg-slate-50/80 dark:bg-zinc-950/60 text-slate-500 dark:text-zinc-400 text-[11px] font-extrabold uppercase">
-                        <th className="py-3 px-4">{language === 'en' ? 'Date & Time' : 'تاریخ اور وقت'}</th>
-                        <th className="py-3 px-4">{language === 'en' ? 'Type' : 'قسم'}</th>
-                        <th className="py-3 px-4">{language === 'en' ? 'Description / Note' : 'تفصیل / نوٹ'}</th>
-                        <th className="py-3 px-4 text-right">{language === 'en' ? 'Amount (Rs)' : 'رقم'}</th>
-                        <th className="py-3 px-4 text-right">{language === 'en' ? 'Running Balance' : 'بقایا بیلنس'}</th>
-                        <th className="py-3 px-4 text-right">{language === 'en' ? 'Actions' : 'عمل'}</th>
+                      <tr className="border-b border-[var(--line)] bg-[var(--bg2)] text-[var(--mute)] text-[11px] font-extrabold uppercase">
+                        <th className="py-3 px-4 text-start">{language === 'en' ? 'Date & Time' : 'تاریخ اور وقت'}</th>
+                        <th className="py-3 px-4 text-start">{language === 'en' ? 'Type' : 'قسم'}</th>
+                        <th className="py-3 px-4 text-start">{language === 'en' ? 'Description / Note' : 'تفصیل / نوٹ'}</th>
+                        <th className="py-3 px-4 text-end">{language === 'en' ? 'Amount (Rs)' : 'رقم'}</th>
+                        <th className="py-3 px-4 text-end">{language === 'en' ? 'Running Balance' : 'بقایا بیلنس'}</th>
+                        <th className="py-3 px-4 text-end">{language === 'en' ? 'Actions' : 'عمل'}</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-100 dark:divide-zinc-800/70 text-xs sm:text-sm">
+                    <tbody className="divide-y divide-[var(--line)] text-xs sm:text-sm">
                       {displayedCustomerTxs.slice(0, visibleTxLimit).map((tx) => {
                         const { dateStr, timeStr } = formatTxDateTime(tx);
                         const isCredit = tx.type === 'credit';
@@ -2074,11 +2081,11 @@ export default function CustomerFolderSystem({
                         return (
                           <tr
                             key={tx.id}
-                            className="hover:bg-emerald-50/25 dark:hover:bg-zinc-800/30 transition-colors"
+                            className="hover:bg-[var(--bg2)]/60 transition-colors"
                           >
                             <td className="py-3.5 px-4 whitespace-nowrap">
-                              <div className="font-bold text-slate-800 dark:text-zinc-200">{dateStr}</div>
-                              <div className="text-xs text-outline-label flex items-center gap-1 mt-0.5">
+                              <div className="font-bold text-[var(--ink)]">{dateStr}</div>
+                              <div className="text-xs text-[var(--mute)] flex items-center gap-1 mt-0.5">
                                 <span>{timeStr || (language === 'en' ? 'Recorded' : 'درج شدہ')}</span>
                               </div>
                             </td>
@@ -2086,7 +2093,7 @@ export default function CustomerFolderSystem({
                             <td className="py-3.5 px-4 whitespace-nowrap">
                               <div
                                 className={`inline-flex items-center gap-1.5 font-extrabold text-xs ${
-                                  isCredit ? 'text-receivable-maroon' : 'text-payable-green'
+                                  isCredit ? 'text-[#b91c1c] dark:text-[#f08a6b]' : 'text-[var(--good)]'
                                 }`}
                               >
                                 {isCredit ? (
@@ -2106,7 +2113,7 @@ export default function CustomerFolderSystem({
                               </div>
                             </td>
 
-                            <td className="py-3.5 px-4 text-slate-600 dark:text-zinc-300 max-w-xs">
+                            <td className="py-3.5 px-4 text-[var(--mute)] max-w-xs">
                               <TransactionDescriptionView
                                 description={tx.description}
                                 language={language}
@@ -2114,37 +2121,37 @@ export default function CustomerFolderSystem({
                             </td>
 
                             <td
-                              className={`py-3.5 px-4 text-right tabular-nums font-extrabold whitespace-nowrap ${
-                                isCredit ? 'text-receivable-maroon' : 'text-payable-green'
+                              className={`py-3.5 px-4 text-end tabular-nums font-extrabold whitespace-nowrap ${
+                                isCredit ? 'text-[#b91c1c] dark:text-[#f08a6b]' : 'text-[var(--good)]'
                               }`}
                             >
                               Rs {tx.amount.toLocaleString()}
                             </td>
 
-                            <td className="py-3.5 px-4 text-right tabular-nums font-bold text-slate-800 dark:text-zinc-200 whitespace-nowrap">
+                            <td className="py-3.5 px-4 text-end tabular-nums font-bold text-[var(--ink)] whitespace-nowrap">
                               Rs {tx.runningBalance.toLocaleString()}
                             </td>
 
-                            <td className="py-3.5 px-4 text-right whitespace-nowrap">
+                            <td className="py-3.5 px-4 text-end whitespace-nowrap">
                               {userRole !== 'Employee' ? (
                                 <div className="inline-flex items-center justify-end gap-1">
                                   <button
                                     type="button"
                                     onClick={() => openEditTransactionModal(tx)}
-                                    className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 dark:hover:bg-zinc-800 cursor-pointer"
+                                    className="p-1.5 rounded-lg text-[var(--mute)] hover:text-[var(--ink)] hover:bg-[var(--bg2)] cursor-pointer"
                                   >
                                     <Edit3 className="h-3.5 w-3.5" />
                                   </button>
                                   <button
                                     type="button"
                                     onClick={() => onDeleteTransaction(tx.id)}
-                                    className="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30 cursor-pointer"
+                                    className="p-1.5 rounded-lg text-[var(--mute)] hover:text-[#b91c1c] dark:hover:text-[#f08a6b] hover:bg-[#b91c1c]/10 dark:hover:bg-[#f08a6b]/15 cursor-pointer"
                                   >
                                     <Trash2 className="h-3.5 w-3.5" />
                                   </button>
                                 </div>
                               ) : (
-                                <span className="text-[11px] text-slate-400">—</span>
+                                <span className="text-[11px] text-[var(--mute)]">—</span>
                               )}
                             </td>
                           </tr>
@@ -2159,7 +2166,7 @@ export default function CustomerFolderSystem({
                     <button
                       type="button"
                       onClick={() => setVisibleTxLimit((prev) => prev + 25)}
-                      className="px-4 py-2 rounded-xl border border-slate-200 dark:border-zinc-800 text-xs font-bold text-slate-700 dark:text-zinc-300 hover:bg-slate-50 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
+                      className="px-4 py-2 rounded-xl border border-[var(--line)] text-xs font-bold text-[var(--ink)] hover:bg-[var(--bg2)] transition-colors cursor-pointer"
                     >
                       {language === 'en'
                         ? `View Older Transactions (${displayedCustomerTxs.length - visibleTxLimit} more)`
@@ -2179,34 +2186,34 @@ export default function CustomerFolderSystem({
       <AnimatePresence>
         {isAddCustomerOpen && (
           <motion.div
-            initial={{ opacity: 0 }}
+            initial={shouldReduceMotion ? false : { opacity: 0 }}
             animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
+            exit={shouldReduceMotion ? undefined : { opacity: 0 }}
             className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex justify-center items-center p-3 sm:p-4"
           >
             <motion.div
-              initial={{ opacity: 0, scale: 0.96, y: 12 }}
+              initial={shouldReduceMotion ? false : { opacity: 0, scale: 0.96, y: 12 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.96, y: 12 }}
-              className="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-3xl w-full max-w-md max-h-[90vh] overflow-y-auto p-5 sm:p-6 shadow-2xl relative"
+              exit={shouldReduceMotion ? undefined : { opacity: 0, scale: 0.96, y: 12 }}
+              className="bg-[var(--card)] border border-[var(--line)] rounded-3xl w-full max-w-md max-h-[90vh] overflow-y-auto p-5 sm:p-6 shadow-2xl relative"
             >
               <button
                 type="button"
                 onClick={() => setIsAddCustomerOpen(false)}
-                className="absolute top-4 right-4 text-slate-400 hover:text-slate-600 dark:hover:text-zinc-200 cursor-pointer"
+                className="absolute top-4 end-4 text-[var(--mute)] hover:text-[var(--ink)] cursor-pointer"
               >
                 <X className="h-5 w-5" />
               </button>
 
-              <div className="flex items-center gap-3 mb-4 pr-6">
-                <div className="h-10 w-10 rounded-2xl bg-meezan-header text-[#D4AF37] flex items-center justify-center shrink-0 shadow-xs">
+              <div className="flex items-center gap-3 mb-4 pe-6">
+                <div className="h-10 w-10 rounded-2xl bg-[var(--bg2)] border border-[var(--line)] text-[var(--gold)] flex items-center justify-center shrink-0 shadow-xs">
                   <UserPlus className="h-5 w-5" />
                 </div>
                 <div>
-                  <h3 className="text-base font-extrabold text-slate-900 dark:text-white">
+                  <h3 className="text-base font-extrabold text-[var(--ink)]">
                     {language === 'en' ? 'Add New Customer' : 'نیا گاہک شامل کریں'}
                   </h3>
-                  <p className="text-xs text-slate-500 dark:text-zinc-400">
+                  <p className="text-xs text-[var(--mute)]">
                     {language === 'en'
                       ? 'Create a party ledger account for this customer.'
                       : 'اس گاہک کے لیے الگ کھاتہ بنائیں۔'}
@@ -2216,7 +2223,7 @@ export default function CustomerFolderSystem({
 
               <form onSubmit={handleSaveNewCustomer} className="space-y-3.5">
                 <div>
-                  <label className="block text-xs font-extrabold text-slate-700 dark:text-zinc-300 mb-1">
+                  <label className="block text-xs font-extrabold text-[var(--ink)] mb-1">
                     {t.customerName} *
                   </label>
                   <input
@@ -2225,12 +2232,12 @@ export default function CustomerFolderSystem({
                     value={custName}
                     onChange={(e) => setCustName(e.target.value)}
                     placeholder={language === 'en' ? 'e.g. Abdul Wahid' : 'گاہک کا نام'}
-                    className="w-full px-3.5 py-2.5 min-h-[42px] text-sm font-bold rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#059669]"
+                    className="w-full px-3.5 py-2.5 min-h-[42px] text-[16px] sm:text-sm font-bold rounded-xl border border-[var(--line)] bg-[var(--bg)] text-[var(--ink)] focus:outline-none focus:ring-2 focus:ring-[var(--gold)]"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-extrabold text-slate-700 dark:text-zinc-300 mb-1">
+                  <label className="block text-xs font-extrabold text-[var(--ink)] mb-1">
                     {t.phone} *
                   </label>
                   <input
@@ -2239,12 +2246,12 @@ export default function CustomerFolderSystem({
                     value={custPhone}
                     onChange={(e) => setCustPhone(e.target.value)}
                     placeholder="+92 300 1234567"
-                    className="w-full px-3.5 py-2.5 min-h-[42px] text-sm font-mono rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#059669]"
+                    className="w-full px-3.5 py-2.5 min-h-[42px] text-[16px] sm:text-sm font-mono rounded-xl border border-[var(--line)] bg-[var(--bg)] text-[var(--ink)] focus:outline-none focus:ring-2 focus:ring-[var(--gold)]"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-extrabold text-slate-700 dark:text-zinc-300 mb-1">
+                  <label className="block text-xs font-extrabold text-[var(--ink)] mb-1">
                     {t.email}
                   </label>
                   <input
@@ -2252,13 +2259,13 @@ export default function CustomerFolderSystem({
                     value={custEmail}
                     onChange={(e) => setCustEmail(e.target.value)}
                     placeholder="customer@example.com"
-                    className="w-full px-3.5 py-2.5 min-h-[42px] text-sm rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#059669]"
+                    className="w-full px-3.5 py-2.5 min-h-[42px] text-[16px] sm:text-sm rounded-xl border border-[var(--line)] bg-[var(--bg)] text-[var(--ink)] focus:outline-none focus:ring-2 focus:ring-[var(--gold)]"
                   />
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-extrabold text-slate-700 dark:text-zinc-300 mb-1">
+                    <label className="block text-xs font-extrabold text-[var(--ink)] mb-1">
                       {t.initialBalance} (Rs)
                     </label>
                     <input
@@ -2266,19 +2273,19 @@ export default function CustomerFolderSystem({
                       value={custInitialBalance}
                       onChange={(e) => setCustInitialBalance(e.target.value)}
                       placeholder="0"
-                      className="w-full px-3.5 py-2.5 min-h-[42px] text-sm font-mono font-bold rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#059669]"
+                      className="w-full px-3.5 py-2.5 min-h-[42px] text-[16px] sm:text-sm font-mono font-bold rounded-xl border border-[var(--line)] bg-[var(--bg)] text-[var(--ink)] focus:outline-none focus:ring-2 focus:ring-[var(--gold)]"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-extrabold text-slate-700 dark:text-zinc-300 mb-1">
+                    <label className="block text-xs font-extrabold text-[var(--ink)] mb-1">
                       {language === 'en' ? 'Promised Payment Date' : 'وعدہ ادائیگی کی تاریخ'}
                     </label>
                     <input
                       type="date"
                       value={custPromisedDate}
                       onChange={(e) => setCustPromisedDate(e.target.value)}
-                      className="w-full px-3 py-2.5 min-h-[42px] text-xs font-mono font-bold rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#059669]"
+                      className="w-full px-3 py-2.5 min-h-[42px] text-[16px] sm:text-xs font-mono font-bold rounded-xl border border-[var(--line)] bg-[var(--bg)] text-[var(--ink)] focus:outline-none focus:ring-2 focus:ring-[var(--gold)]"
                     />
                   </div>
                 </div>
@@ -2287,14 +2294,14 @@ export default function CustomerFolderSystem({
                   <button
                     type="button"
                     onClick={() => setIsAddCustomerOpen(false)}
-                    className="w-full sm:w-auto px-4 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-800 text-xs font-bold text-slate-600 dark:text-zinc-400 cursor-pointer"
+                    className="w-full sm:w-auto px-4 py-2.5 rounded-xl border border-[var(--line)] text-xs font-bold text-[var(--mute)] hover:text-[var(--ink)] hover:bg-[var(--bg2)] cursor-pointer"
                   >
                     {t.cancel}
                   </button>
                   <button
                     type="submit"
                     disabled={isSubmittingCustomer}
-                    className="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-meezan-btn text-white text-xs font-extrabold cursor-pointer disabled:opacity-50 shadow-md"
+                    className="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-[var(--gold)] text-[var(--gi)] text-xs font-extrabold hover:brightness-105 cursor-pointer disabled:opacity-50 shadow-md"
                   >
                     <span>
                       {isSubmittingCustomer ? (language === 'en' ? 'SAVING...' : 'بن رہا ہے...') : t.save}
@@ -2313,32 +2320,32 @@ export default function CustomerFolderSystem({
       <AnimatePresence>
         {editingCustomer && (
           <motion.div
-            initial={{ opacity: 0 }}
+            initial={shouldReduceMotion ? false : { opacity: 0 }}
             animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
+            exit={shouldReduceMotion ? undefined : { opacity: 0 }}
             className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex justify-center items-center p-3 sm:p-4"
           >
             <motion.div
-              initial={{ opacity: 0, scale: 0.96, y: 12 }}
+              initial={shouldReduceMotion ? false : { opacity: 0, scale: 0.96, y: 12 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.96, y: 12 }}
-              className="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-3xl w-full max-w-md max-h-[90vh] overflow-y-auto p-5 sm:p-6 shadow-2xl relative"
+              exit={shouldReduceMotion ? undefined : { opacity: 0, scale: 0.96, y: 12 }}
+              className="bg-[var(--card)] border border-[var(--line)] rounded-3xl w-full max-w-md max-h-[90vh] overflow-y-auto p-5 sm:p-6 shadow-2xl relative"
             >
               <button
                 type="button"
                 onClick={() => setEditingCustomer(null)}
-                className="absolute top-4 right-4 text-slate-400 hover:text-slate-600 dark:hover:text-zinc-200 cursor-pointer"
+                className="absolute top-4 end-4 text-[var(--mute)] hover:text-[var(--ink)] cursor-pointer"
               >
                 <X className="h-5 w-5" />
               </button>
 
-              <h3 className="text-base font-extrabold text-slate-900 dark:text-white mb-4 pr-6">
+              <h3 className="text-base font-extrabold text-[var(--ink)] mb-4 pe-6">
                 {language === 'en' ? 'Edit Customer Profile' : 'گاہک پروفائل میں ترمیم کریں'}
               </h3>
 
               <form onSubmit={handleSaveEditCustomer} className="space-y-3.5">
                 <div>
-                  <label className="block text-xs font-extrabold text-slate-700 dark:text-zinc-300 mb-1">
+                  <label className="block text-xs font-extrabold text-[var(--ink)] mb-1">
                     {t.customerName} *
                   </label>
                   <input
@@ -2346,12 +2353,12 @@ export default function CustomerFolderSystem({
                     required
                     value={custName}
                     onChange={(e) => setCustName(e.target.value)}
-                    className="w-full px-3.5 py-2.5 min-h-[42px] text-sm font-bold rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#059669]"
+                    className="w-full px-3.5 py-2.5 min-h-[42px] text-[16px] sm:text-sm font-bold rounded-xl border border-[var(--line)] bg-[var(--bg)] text-[var(--ink)] focus:outline-none focus:ring-2 focus:ring-[var(--gold)]"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-extrabold text-slate-700 dark:text-zinc-300 mb-1">
+                  <label className="block text-xs font-extrabold text-[var(--ink)] mb-1">
                     {t.phone} *
                   </label>
                   <input
@@ -2359,36 +2366,36 @@ export default function CustomerFolderSystem({
                     required
                     value={custPhone}
                     onChange={(e) => setCustPhone(e.target.value)}
-                    className="w-full px-3.5 py-2.5 min-h-[42px] text-sm font-mono rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#059669]"
+                    className="w-full px-3.5 py-2.5 min-h-[42px] text-[16px] sm:text-sm font-mono rounded-xl border border-[var(--line)] bg-[var(--bg)] text-[var(--ink)] focus:outline-none focus:ring-2 focus:ring-[var(--gold)]"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-extrabold text-slate-700 dark:text-zinc-300 mb-1">
+                  <label className="block text-xs font-extrabold text-[var(--ink)] mb-1">
                     {t.email}
                   </label>
                   <input
                     type="email"
                     value={custEmail}
                     onChange={(e) => setCustEmail(e.target.value)}
-                    className="w-full px-3.5 py-2.5 min-h-[42px] text-sm rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#059669]"
+                    className="w-full px-3.5 py-2.5 min-h-[42px] text-[16px] sm:text-sm rounded-xl border border-[var(--line)] bg-[var(--bg)] text-[var(--ink)] focus:outline-none focus:ring-2 focus:ring-[var(--gold)]"
                   />
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-extrabold text-slate-700 dark:text-zinc-300 mb-1">
+                    <label className="block text-xs font-extrabold text-[var(--ink)] mb-1">
                       {language === 'en' ? 'Promised Payment Date' : 'وعدہ ادائیگی کی تاریخ'}
                     </label>
                     <input
                       type="date"
                       value={custPromisedDate}
                       onChange={(e) => setCustPromisedDate(e.target.value)}
-                      className="w-full px-3 py-2.5 min-h-[42px] text-xs font-mono font-bold rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#059669]"
+                      className="w-full px-3 py-2.5 min-h-[42px] text-[16px] sm:text-xs font-mono font-bold rounded-xl border border-[var(--line)] bg-[var(--bg)] text-[var(--ink)] focus:outline-none focus:ring-2 focus:ring-[var(--gold)]"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-extrabold text-slate-700 dark:text-zinc-300 mb-1">
+                    <label className="block text-xs font-extrabold text-[var(--ink)] mb-1">
                       {language === 'en' ? 'Commitment Note' : 'وعدہ نوٹ'}
                     </label>
                     <input
@@ -2396,7 +2403,7 @@ export default function CustomerFolderSystem({
                       value={custPromisedNote}
                       onChange={(e) => setCustPromisedNote(e.target.value)}
                       placeholder={language === 'en' ? 'e.g. Next Friday cash' : 'اگلے جمعہ ادائیگی'}
-                      className="w-full px-3 py-2.5 min-h-[42px] text-xs rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#059669]"
+                      className="w-full px-3 py-2.5 min-h-[42px] text-[16px] sm:text-xs rounded-xl border border-[var(--line)] bg-[var(--bg)] text-[var(--ink)] focus:outline-none focus:ring-2 focus:ring-[var(--gold)]"
                     />
                   </div>
                 </div>
@@ -2405,14 +2412,14 @@ export default function CustomerFolderSystem({
                   <button
                     type="button"
                     onClick={() => setEditingCustomer(null)}
-                    className="w-full sm:w-auto px-4 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-800 text-xs font-bold text-slate-600 dark:text-zinc-400 cursor-pointer"
+                    className="w-full sm:w-auto px-4 py-2.5 rounded-xl border border-[var(--line)] text-xs font-bold text-[var(--mute)] hover:text-[var(--ink)] hover:bg-[var(--bg2)] cursor-pointer"
                   >
                     {t.cancel}
                   </button>
                   <button
                     type="submit"
                     disabled={isSubmittingCustomer}
-                    className="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-meezan-btn text-white text-xs font-extrabold cursor-pointer disabled:opacity-50 shadow-md"
+                    className="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-[var(--gold)] text-[var(--gi)] text-xs font-extrabold hover:brightness-105 cursor-pointer disabled:opacity-50 shadow-md"
                   >
                     <span>
                       {isSubmittingCustomer ? (language === 'en' ? 'SAVING...' : 'محفوظ ہو رہا ہے...') : t.save}
@@ -2431,34 +2438,34 @@ export default function CustomerFolderSystem({
       <AnimatePresence>
         {promisedModalCustomer && (
           <motion.div
-            initial={{ opacity: 0 }}
+            initial={shouldReduceMotion ? false : { opacity: 0 }}
             animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
+            exit={shouldReduceMotion ? undefined : { opacity: 0 }}
             className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex justify-center items-center p-3 sm:p-4"
           >
             <motion.div
-              initial={{ opacity: 0, scale: 0.96, y: 12 }}
+              initial={shouldReduceMotion ? false : { opacity: 0, scale: 0.96, y: 12 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.96, y: 12 }}
-              className="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-3xl w-full max-w-md p-5 sm:p-6 shadow-2xl relative"
+              exit={shouldReduceMotion ? undefined : { opacity: 0, scale: 0.96, y: 12 }}
+              className="bg-[var(--card)] border border-[var(--line)] rounded-3xl w-full max-w-md p-5 sm:p-6 shadow-2xl relative"
             >
               <button
                 type="button"
                 onClick={() => setPromisedModalCustomer(null)}
-                className="absolute top-4 right-4 text-slate-400 hover:text-slate-600 dark:hover:text-zinc-200 cursor-pointer"
+                className="absolute top-4 end-4 text-[var(--mute)] hover:text-[var(--ink)] cursor-pointer"
               >
                 <X className="h-5 w-5" />
               </button>
 
-              <div className="flex items-center gap-3 mb-4 pr-6">
-                <div className="h-10 w-10 rounded-2xl bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-[#D4AF37] flex items-center justify-center shrink-0">
+              <div className="flex items-center gap-3 mb-4 pe-6">
+                <div className="h-10 w-10 rounded-2xl bg-[var(--gold)]/15 border border-[var(--gold)]/30 text-[var(--gold)] flex items-center justify-center shrink-0">
                   <CalendarClock className="h-5 w-5" />
                 </div>
                 <div>
-                  <h3 className="text-base font-extrabold text-slate-900 dark:text-white">
+                  <h3 className="text-base font-extrabold text-[var(--ink)]">
                     {language === 'en' ? 'Promised Payment Schedule' : 'وعدہ ادائیگی کا شیڈول'}
                   </h3>
-                  <p className="text-xs text-slate-500 dark:text-zinc-400">
+                  <p className="text-xs text-[var(--mute)]">
                     {promisedModalCustomer.name} • Rs {promisedModalCustomer.balance.toLocaleString()}
                   </p>
                 </div>
@@ -2466,16 +2473,16 @@ export default function CustomerFolderSystem({
 
               <form onSubmit={handleSavePromisedDate} className="space-y-4">
                 <div>
-                  <label className="block text-xs font-extrabold text-slate-700 dark:text-zinc-300 mb-1">
+                  <label className="block text-xs font-extrabold text-[var(--ink)] mb-1">
                     {language === 'en' ? 'Promised Payment Date' : 'وعدہ کی تاریخ'}
                   </label>
                   <input
                     type="date"
                     value={promisedDateInput}
                     onChange={(e) => setPromisedDateInput(e.target.value)}
-                    className="w-full px-3.5 py-2.5 min-h-[44px] text-sm font-mono font-bold rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#059669]"
+                    className="w-full px-3.5 py-2.5 min-h-[44px] text-[16px] sm:text-sm font-mono font-bold rounded-xl border border-[var(--line)] bg-[var(--bg)] text-[var(--ink)] focus:outline-none focus:ring-2 focus:ring-[var(--gold)]"
                   />
-                  <span className="block text-[11px] text-slate-500 dark:text-zinc-400 mt-1">
+                  <span className="block text-[11px] text-[var(--mute)] mt-1">
                     {language === 'en'
                       ? 'MeezanFlow will automatically surface this customer in the Due Reminder Center on and after this date.'
                       : 'مقررہ تاریخ آنے پر سسٹم خودکار طور پر یاد دہانی الرٹ دکھائے گا۔'}
@@ -2483,7 +2490,7 @@ export default function CustomerFolderSystem({
                 </div>
 
                 <div>
-                  <label className="block text-xs font-extrabold text-slate-700 dark:text-zinc-300 mb-1">
+                  <label className="block text-xs font-extrabold text-[var(--ink)] mb-1">
                     {language === 'en' ? 'Commitment Note (Optional)' : 'وعدہ کی تفصیل (اختیاری)'}
                   </label>
                   <input
@@ -2495,7 +2502,7 @@ export default function CustomerFolderSystem({
                         ? 'e.g. Will clear Rs 15,000 via bank transfer'
                         : 'مثال: بینک ٹرانسفر کے ذریعے ادائیگی'
                     }
-                    className="w-full px-3.5 py-2.5 min-h-[44px] text-sm rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#059669]"
+                    className="w-full px-3.5 py-2.5 min-h-[44px] text-[16px] sm:text-sm rounded-xl border border-[var(--line)] bg-[var(--bg)] text-[var(--ink)] focus:outline-none focus:ring-2 focus:ring-[var(--gold)]"
                   />
                 </div>
 
@@ -2507,23 +2514,23 @@ export default function CustomerFolderSystem({
                         setPromisedDateInput('');
                         setPromisedNoteInput('');
                       }}
-                      className="text-xs font-bold text-red-600 hover:underline cursor-pointer"
+                      className="text-xs font-bold text-[#b91c1c] dark:text-[#f08a6b] hover:underline cursor-pointer"
                     >
                       {language === 'en' ? 'Clear Date' : 'تاریخ ختم کریں'}
                     </button>
                   )}
-                  <div className="flex items-center gap-2 ml-auto">
+                  <div className="flex items-center gap-2 ms-auto">
                     <button
                       type="button"
                       onClick={() => setPromisedModalCustomer(null)}
-                      className="px-4 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-800 text-xs font-bold text-slate-600 dark:text-zinc-400 cursor-pointer"
+                      className="px-4 py-2.5 rounded-xl border border-[var(--line)] text-xs font-bold text-[var(--mute)] hover:text-[var(--ink)] hover:bg-[var(--bg2)] cursor-pointer"
                     >
                       {t.cancel}
                     </button>
                     <button
                       type="submit"
                       disabled={isSavingPromised}
-                      className="px-5 py-2.5 rounded-xl bg-meezan-btn text-white text-xs font-extrabold shadow-md cursor-pointer disabled:opacity-50"
+                      className="px-5 py-2.5 rounded-xl bg-[var(--gold)] text-[var(--gi)] text-xs font-extrabold shadow-md hover:brightness-105 cursor-pointer disabled:opacity-50"
                     >
                       {isSavingPromised
                         ? language === 'en'
@@ -2547,20 +2554,20 @@ export default function CustomerFolderSystem({
       <AnimatePresence>
         {isBulkModalOpen && (
           <motion.div
-            initial={{ opacity: 0 }}
+            initial={shouldReduceMotion ? false : { opacity: 0 }}
             animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
+            exit={shouldReduceMotion ? undefined : { opacity: 0 }}
             className="fixed inset-0 z-50 bg-black/65 backdrop-blur-xs flex justify-center items-center p-3 sm:p-4"
           >
             <motion.div
-              initial={{ opacity: 0, scale: 0.96, y: 14 }}
+              initial={shouldReduceMotion ? false : { opacity: 0, scale: 0.96, y: 14 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.96, y: 14 }}
-              className="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-3xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden shadow-2xl"
+              exit={shouldReduceMotion ? undefined : { opacity: 0, scale: 0.96, y: 14 }}
+              className="bg-[var(--card)] border border-[var(--line)] rounded-3xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden shadow-2xl"
             >
-              <div className="bg-meezan-header text-white px-5 py-4 flex items-center justify-between gap-3 shrink-0">
+              <div className="bg-[#0b3327] border-b border-[#1b4a3b] text-[#f4efe2] px-5 py-4 flex items-center justify-between gap-3 shrink-0">
                 <div className="flex items-center gap-3">
-                  <div className="h-10 w-10 rounded-xl bg-white/10 border border-[#D4AF37]/40 text-[#D4AF37] flex items-center justify-center shrink-0">
+                  <div className="h-10 w-10 rounded-xl bg-[#5fd6a0]/15 border border-[#5fd6a0]/35 text-[#5fd6a0] flex items-center justify-center shrink-0">
                     <MessageSquare className="h-5 w-5" />
                   </div>
                   <div>
@@ -2569,7 +2576,7 @@ export default function CustomerFolderSystem({
                         ? `Bulk WhatsApp Statement Dispatcher (${selectedBulkCustomers.length})`
                         : `اجتماعی واٹس ایپ اسٹیٹمنٹ (${selectedBulkCustomers.length})`}
                     </h3>
-                    <p className="text-xs text-emerald-100/90">
+                    <p className="text-xs text-[#9fb8ac]">
                       {language === 'en'
                         ? 'Each customer receives strictly their own verified account statement.'
                         : 'ہر گاہک کو صرف اسی کے کھاتے کی تصدیق شدہ اسٹیٹمنٹ بھیجی جائے گی۔'}
@@ -2579,7 +2586,7 @@ export default function CustomerFolderSystem({
                 <button
                   type="button"
                   onClick={() => setIsBulkModalOpen(false)}
-                  className="p-1.5 rounded-full bg-white/10 hover:bg-white/20 text-white cursor-pointer"
+                  className="p-1.5 rounded-full bg-white/10 hover:bg-white/20 text-[#f4efe2] cursor-pointer"
                 >
                   <X className="h-4.5 w-4.5" />
                 </button>
@@ -2587,10 +2594,10 @@ export default function CustomerFolderSystem({
 
               <div className="p-4 sm:p-5 overflow-y-auto space-y-4 flex-1">
                 {/* Honest Delivery Notice */}
-                <div className="p-3.5 rounded-xl bg-emerald-50/80 dark:bg-zinc-800/80 border border-emerald-200 dark:border-zinc-700 text-xs text-slate-700 dark:text-zinc-300 flex items-start gap-2.5">
-                  <CheckCircle2 className="h-4 w-4 text-[#059669] shrink-0 mt-0.5" />
+                <div className="p-3.5 rounded-xl bg-[var(--bg2)] border border-[var(--line)] text-xs text-[var(--mute)] flex items-start gap-2.5">
+                  <CheckCircle2 className="h-4 w-4 text-[var(--good)] shrink-0 mt-0.5" />
                   <div className="leading-relaxed">
-                    <strong>
+                    <strong className="text-[var(--ink)]">
                       {language === 'en' ? 'Verified Merchant Dispatch:' : 'تصدیق شدہ واٹس ایپ ترسیل:'}
                     </strong>{' '}
                     {language === 'en'
@@ -2600,7 +2607,7 @@ export default function CustomerFolderSystem({
                 </div>
 
                 {/* Selected Customers List */}
-                <div className="divide-y divide-slate-200/80 dark:divide-zinc-800 border border-slate-200 dark:border-zinc-800 rounded-2xl overflow-hidden">
+                <div className="divide-y divide-[var(--line)] border border-[var(--line)] rounded-2xl overflow-hidden">
                   {selectedBulkCustomers.map((cust) => {
                     const status = bulkDispatchMap[cust.id] || 'ready';
                     const hasPhone = Boolean((cust.phone || '').replace(/[^0-9]/g, ''));
@@ -2608,43 +2615,43 @@ export default function CustomerFolderSystem({
                     return (
                       <div
                         key={`bulk-row-${cust.id}`}
-                        className="p-3.5 sm:p-4 bg-white dark:bg-zinc-900 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                        className="p-3.5 sm:p-4 bg-[var(--card)] flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                       >
                         <div className="flex items-center gap-3 min-w-0">
                           <PartyAvatar name={cust.name} size="sm" />
                           <div className="min-w-0">
                             <div className="flex items-center gap-2 flex-wrap">
-                              <span className="text-sm font-extrabold text-slate-900 dark:text-white truncate">
+                              <span className="text-sm font-extrabold text-[var(--ink)] truncate">
                                 {cust.name}
                               </span>
-                              <span className="text-xs font-mono font-bold text-receivable-maroon">
+                              <span className="text-xs font-mono font-bold text-[#b91c1c] dark:text-[#f08a6b]">
                                 Rs {cust.balance.toLocaleString()}
                               </span>
                             </div>
-                            <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-zinc-400 mt-0.5 flex-wrap">
+                            <div className="flex items-center gap-2 text-xs text-[var(--mute)] mt-0.5 flex-wrap">
                               <span className="font-mono">{cust.phone || 'No phone number'}</span>
                               <span>•</span>
                               {status === 'whatsapp_opened' && (
-                                <span className="text-emerald-700 dark:text-emerald-400 font-bold">
+                                <span className="text-[var(--good)] font-bold">
                                   {language === 'en'
                                     ? 'WhatsApp Opened — Confirm Send in App'
                                     : 'واٹس ایپ کھل گیا — سینڈ کی تصدیق کریں'}
                                 </span>
                               )}
                               {status === 'pdf_downloaded' && (
-                                <span className="text-emerald-700 dark:text-emerald-400 font-bold">
+                                <span className="text-[var(--good)] font-bold">
                                   {language === 'en'
                                     ? 'PDF Downloaded & WhatsApp Opened'
                                     : 'پی ڈی ایف ڈاؤن لوڈ اور واٹس ایپ کھل گیا'}
                                 </span>
                               )}
                               {status === 'missing_phone' && (
-                                <span className="text-red-600 font-bold">
+                                <span className="text-[#b91c1c] dark:text-[#f08a6b] font-bold">
                                   {language === 'en' ? 'Missing Phone Number' : 'فون نمبر موجود نہیں'}
                                 </span>
                               )}
                               {status === 'ready' && (
-                                <span className="text-slate-500">
+                                <span className="text-[var(--mute)]">
                                   {language === 'en' ? 'Ready to open' : 'تیار ہے'}
                                 </span>
                               )}
@@ -2657,7 +2664,7 @@ export default function CustomerFolderSystem({
                             type="button"
                             disabled={!hasPhone}
                             onClick={() => handleBulkOpenWhatsAppForCustomer(cust, true)}
-                            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-[#059669] bg-emerald-50/70 dark:bg-zinc-800 text-[#064E3B] dark:text-emerald-300 text-xs font-extrabold hover:bg-emerald-100/70 transition-colors cursor-pointer disabled:opacity-40"
+                            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-[var(--good)]/40 bg-[var(--good)]/12 text-[var(--good)] text-xs font-extrabold hover:bg-[var(--good)]/20 transition-colors cursor-pointer disabled:opacity-40"
                           >
                             <Download className="h-3.5 w-3.5" />
                             <span>{language === 'en' ? 'PDF + WA' : 'پی ڈی ایف + واٹس ایپ'}</span>
@@ -2667,7 +2674,7 @@ export default function CustomerFolderSystem({
                             type="button"
                             disabled={!hasPhone}
                             onClick={() => handleBulkOpenWhatsAppForCustomer(cust, false)}
-                            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#16A34A] hover:bg-[#15803D] text-white text-xs font-extrabold shadow-2xs transition-colors cursor-pointer disabled:opacity-40"
+                            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#0b7a52] hover:bg-[#096443] text-white text-xs font-extrabold shadow-2xs transition-colors cursor-pointer disabled:opacity-40"
                           >
                             <MessageSquare className="h-3.5 w-3.5" />
                             <span>{language === 'en' ? 'Open WhatsApp' : 'واٹس ایپ کھولیں'}</span>
@@ -2680,14 +2687,14 @@ export default function CustomerFolderSystem({
                 </div>
               </div>
 
-              <div className="p-4 bg-slate-50 dark:bg-zinc-950 border-t border-slate-200 dark:border-zinc-800 flex flex-wrap items-center justify-between gap-2">
+              <div className="p-4 bg-[var(--bg2)] border-t border-[var(--line)] flex flex-wrap items-center justify-between gap-2">
                 <button
                   type="button"
                   onClick={handleCopyAllBulkStatements}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-xs font-bold text-slate-700 dark:text-zinc-300 hover:bg-slate-100 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[var(--line)] bg-[var(--card)] text-xs font-bold text-[var(--ink)] hover:bg-[var(--bg)] cursor-pointer"
                 >
                   {bulkCopiedAll ? (
-                    <Check className="h-3.5 w-3.5 text-emerald-600" />
+                    <Check className="h-3.5 w-3.5 text-[var(--good)]" />
                   ) : (
                     <Copy className="h-3.5 w-3.5" />
                   )}
@@ -2705,7 +2712,7 @@ export default function CustomerFolderSystem({
                 <button
                   type="button"
                   onClick={() => setIsBulkModalOpen(false)}
-                  className="px-5 py-2 rounded-xl bg-meezan-btn text-white text-xs font-extrabold cursor-pointer"
+                  className="px-5 py-2 rounded-xl bg-[var(--gold)] text-[var(--gi)] text-xs font-extrabold hover:brightness-105 cursor-pointer"
                 >
                   {language === 'en' ? 'Done' : 'مکمل'}
                 </button>
@@ -2721,16 +2728,16 @@ export default function CustomerFolderSystem({
       <AnimatePresence>
         {(isAddTxOpen || editingTx) && selectedCustomer && (
           <motion.div
-            initial={{ opacity: 0 }}
+            initial={shouldReduceMotion ? false : { opacity: 0 }}
             animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
+            exit={shouldReduceMotion ? undefined : { opacity: 0 }}
             className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex justify-center items-center p-3 sm:p-4"
           >
             <motion.div
-              initial={{ opacity: 0, scale: 0.96, y: 12 }}
+              initial={shouldReduceMotion ? false : { opacity: 0, scale: 0.96, y: 12 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.96, y: 12 }}
-              className="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-3xl w-full max-w-md max-h-[90vh] overflow-y-auto p-5 sm:p-6 shadow-2xl relative"
+              exit={shouldReduceMotion ? undefined : { opacity: 0, scale: 0.96, y: 12 }}
+              className="bg-[var(--card)] border border-[var(--line)] rounded-3xl w-full max-w-md max-h-[90vh] overflow-y-auto p-5 sm:p-6 shadow-2xl relative"
             >
               <button
                 type="button"
@@ -2738,12 +2745,12 @@ export default function CustomerFolderSystem({
                   setIsAddTxOpen(false);
                   setEditingTx(null);
                 }}
-                className="absolute top-4 right-4 text-slate-400 hover:text-slate-600 dark:hover:text-zinc-200 cursor-pointer"
+                className="absolute top-4 end-4 text-[var(--mute)] hover:text-[var(--ink)] cursor-pointer"
               >
                 <X className="h-5 w-5" />
               </button>
 
-              <h3 className="text-base font-extrabold text-slate-900 dark:text-white mb-1 pr-6">
+              <h3 className="text-base font-extrabold text-[var(--ink)] mb-1 pe-6">
                 {editingTx
                   ? language === 'en'
                     ? 'Edit Transaction'
@@ -2752,9 +2759,9 @@ export default function CustomerFolderSystem({
                   ? 'New Ledger Entry'
                   : 'نیا لین دین شامل کریں'}
               </h3>
-              <p className="text-xs text-slate-500 dark:text-zinc-400 mb-4">
+              <p className="text-xs text-[var(--mute)] mb-4">
                 {language === 'en' ? 'Party:' : 'گاہک:'}{' '}
-                <span className="font-extrabold text-slate-800 dark:text-zinc-200">{selectedCustomer.name}</span>
+                <span className="font-extrabold text-[var(--ink)]">{selectedCustomer.name}</span>
               </p>
 
               <form
@@ -2762,7 +2769,7 @@ export default function CustomerFolderSystem({
                 className="space-y-4"
               >
                 <div>
-                  <label className="block text-xs font-extrabold text-slate-700 dark:text-zinc-300 mb-2">
+                  <label className="block text-xs font-extrabold text-[var(--ink)] mb-2">
                     {language === 'en' ? 'Transaction Type' : 'لین دین کی قسم'}
                   </label>
                   <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
@@ -2771,11 +2778,11 @@ export default function CustomerFolderSystem({
                       onClick={() => setTxType('credit')}
                       className={`p-3 rounded-2xl border text-center transition-all flex flex-col items-center cursor-pointer ${
                         txType === 'credit'
-                          ? 'bg-red-50 dark:bg-red-950/40 text-receivable-maroon border-[#991B1B] ring-2 ring-[#991B1B]/30 font-extrabold'
-                          : 'bg-white dark:bg-zinc-900 border-slate-200 dark:border-zinc-800 text-slate-600 dark:text-zinc-400'
+                          ? 'bg-[#b91c1c]/10 dark:bg-[#f08a6b]/15 text-[#b91c1c] dark:text-[#f08a6b] border-[#b91c1c] dark:border-[#f08a6b] ring-2 ring-[#b91c1c]/25 dark:ring-[#f08a6b]/25 font-extrabold'
+                          : 'bg-[var(--bg2)] border-[var(--line)] text-[var(--mute)] hover:text-[var(--ink)]'
                       }`}
                     >
-                      <ArrowUpRight className="h-5 w-5 mb-1 text-receivable-maroon" />
+                      <ArrowUpRight className="h-5 w-5 mb-1 text-[#b91c1c] dark:text-[#f08a6b]" />
                       <span className="text-xs">{language === 'en' ? "You'll Get (Credit)" : 'ادھار دیا (Credit)'}</span>
                     </button>
 
@@ -2784,11 +2791,11 @@ export default function CustomerFolderSystem({
                       onClick={() => setTxType('debit')}
                       className={`p-3 rounded-2xl border text-center transition-all flex flex-col items-center cursor-pointer ${
                         txType === 'debit'
-                          ? 'bg-emerald-50 dark:bg-emerald-950/40 text-payable-green border-[#059669] ring-2 ring-[#059669]/40 font-extrabold'
-                          : 'bg-white dark:bg-zinc-900 border-slate-200 dark:border-zinc-800 text-slate-600 dark:text-zinc-400'
+                          ? 'bg-[var(--good)]/12 text-[var(--good)] border-[var(--good)] ring-2 ring-[var(--good)]/25 font-extrabold'
+                          : 'bg-[var(--bg2)] border-[var(--line)] text-[var(--mute)] hover:text-[var(--ink)]'
                       }`}
                     >
-                      <ArrowDownLeft className="h-5 w-5 mb-1 text-payable-green" />
+                      <ArrowDownLeft className="h-5 w-5 mb-1 text-[var(--good)]" />
                       <span className="text-xs">{language === 'en' ? 'Payment Received' : 'وصولی ہوئی (Payment)'}</span>
                     </button>
                   </div>
@@ -2796,7 +2803,7 @@ export default function CustomerFolderSystem({
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-extrabold text-slate-700 dark:text-zinc-300 mb-1">
+                    <label className="block text-xs font-extrabold text-[var(--ink)] mb-1">
                       {t.amount} (Rs) *
                     </label>
                     <input
@@ -2807,12 +2814,12 @@ export default function CustomerFolderSystem({
                       value={txAmount}
                       onChange={(e) => setTxAmount(e.target.value)}
                       placeholder="0"
-                      className="w-full px-3.5 py-2.5 min-h-[44px] text-sm font-mono font-extrabold rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#059669]"
+                      className="w-full px-3.5 py-2.5 min-h-[44px] text-[16px] sm:text-sm font-mono font-extrabold rounded-xl border border-[var(--line)] bg-[var(--bg)] text-[var(--ink)] focus:outline-none focus:ring-2 focus:ring-[var(--gold)]"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-extrabold text-slate-700 dark:text-zinc-300 mb-1">
+                    <label className="block text-xs font-extrabold text-[var(--ink)] mb-1">
                       {t.date} *
                     </label>
                     <input
@@ -2820,7 +2827,7 @@ export default function CustomerFolderSystem({
                       required
                       value={txDate}
                       onChange={(e) => setTxDate(e.target.value)}
-                      className="w-full px-3.5 py-2.5 min-h-[44px] text-sm font-mono rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#059669]"
+                      className="w-full px-3.5 py-2.5 min-h-[44px] text-[16px] sm:text-sm font-mono rounded-xl border border-[var(--line)] bg-[var(--bg)] text-[var(--ink)] focus:outline-none focus:ring-2 focus:ring-[var(--gold)]"
                     />
                   </div>
                 </div>
@@ -2844,14 +2851,14 @@ export default function CustomerFolderSystem({
                       setIsAddTxOpen(false);
                       setEditingTx(null);
                     }}
-                    className="w-full sm:w-auto px-4 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-800 text-xs font-bold text-slate-600 dark:text-zinc-400 cursor-pointer"
+                    className="w-full sm:w-auto px-4 py-2.5 rounded-xl border border-[var(--line)] text-xs font-bold text-[var(--mute)] hover:text-[var(--ink)] hover:bg-[var(--bg2)] cursor-pointer"
                   >
                     {t.cancel}
                   </button>
                   <button
                     type="submit"
                     disabled={isSubmittingTx}
-                    className="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-meezan-btn text-white text-xs font-extrabold cursor-pointer disabled:opacity-50 shadow-md"
+                    className="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-[var(--gold)] text-[var(--gi)] text-xs font-extrabold hover:brightness-105 cursor-pointer disabled:opacity-50 shadow-md"
                   >
                     <span>
                       {isSubmittingTx ? (language === 'en' ? 'SAVING...' : 'محفوظ ہو رہا ہے...') : t.save}
@@ -2870,34 +2877,34 @@ export default function CustomerFolderSystem({
       <AnimatePresence>
         {isStatementModalOpen && selectedCustomer && (
           <motion.div
-            initial={{ opacity: 0 }}
+            initial={shouldReduceMotion ? false : { opacity: 0 }}
             animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
+            exit={shouldReduceMotion ? undefined : { opacity: 0 }}
             className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex justify-center items-center p-3 sm:p-4"
           >
             <motion.div
-              initial={{ opacity: 0, scale: 0.96, y: 12 }}
+              initial={shouldReduceMotion ? false : { opacity: 0, scale: 0.96, y: 12 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.96, y: 12 }}
-              className="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-3xl w-full max-w-lg max-h-[90vh] overflow-y-auto p-5 sm:p-6 shadow-2xl relative"
+              exit={shouldReduceMotion ? undefined : { opacity: 0, scale: 0.96, y: 12 }}
+              className="bg-[var(--card)] border border-[var(--line)] rounded-3xl w-full max-w-lg max-h-[90vh] overflow-y-auto p-5 sm:p-6 shadow-2xl relative"
             >
               <button
                 type="button"
                 onClick={() => setIsStatementModalOpen(false)}
-                className="absolute top-4 right-4 text-slate-400 hover:text-slate-600 dark:hover:text-zinc-200 cursor-pointer"
+                className="absolute top-4 end-4 text-[var(--mute)] hover:text-[var(--ink)] cursor-pointer"
               >
                 <X className="h-5 w-5" />
               </button>
 
-              <div className="flex items-center gap-2.5 mb-3 pr-6">
-                <div className="h-10 w-10 rounded-2xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+              <div className="flex items-center gap-2.5 mb-3 pe-6">
+                <div className="h-10 w-10 rounded-2xl bg-[var(--good)]/12 border border-[var(--good)]/30 text-[var(--good)] flex items-center justify-center shrink-0">
                   <MessageSquare className="h-5 w-5" />
                 </div>
                 <div>
-                  <h3 className="text-base font-extrabold text-slate-900 dark:text-white">
+                  <h3 className="text-base font-extrabold text-[var(--ink)]">
                     {language === 'en' ? 'Customer WhatsApp Statement' : 'گاہک واٹس ایپ اسٹیٹمنٹ'}
                   </h3>
-                  <p className="text-xs text-slate-500 dark:text-zinc-400">
+                  <p className="text-xs text-[var(--mute)]">
                     {language === 'en'
                       ? `Generated from ${selectedCustomer.name}'s verified ledger.`
                       : `صرف ${selectedCustomer.name} کے کھاتہ ریکارڈ سے تیار کردہ۔`}
@@ -2905,7 +2912,7 @@ export default function CustomerFolderSystem({
                 </div>
               </div>
 
-              <div className="p-3.5 sm:p-4 rounded-2xl bg-slate-50 dark:bg-zinc-950 border border-slate-200/80 dark:border-zinc-800 font-mono text-xs text-slate-700 dark:text-zinc-300 whitespace-pre-wrap max-h-60 overflow-y-auto leading-relaxed mb-4 break-words">
+              <div className="p-3.5 sm:p-4 rounded-2xl bg-[var(--bg)] border border-[var(--line)] font-mono text-xs text-[var(--ink)] whitespace-pre-wrap max-h-60 overflow-y-auto leading-relaxed mb-4 break-words">
                 {buildCustomerWhatsAppStatement(selectedCustomer)}
               </div>
 
@@ -2913,9 +2920,9 @@ export default function CustomerFolderSystem({
                 <button
                   type="button"
                   onClick={handleCopyStatement}
-                  className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-800 text-xs font-bold text-slate-700 dark:text-zinc-300 hover:bg-slate-50 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl border border-[var(--line)] text-xs font-bold text-[var(--ink)] hover:bg-[var(--bg2)] transition-colors cursor-pointer"
                 >
-                  {copiedStatement ? <Check className="h-4 w-4 text-emerald-600" /> : <Copy className="h-4 w-4" />}
+                  {copiedStatement ? <Check className="h-4 w-4 text-[var(--good)]" /> : <Copy className="h-4 w-4" />}
                   <span>
                     {copiedStatement
                       ? language === 'en'
@@ -2931,7 +2938,7 @@ export default function CustomerFolderSystem({
                   <button
                     type="button"
                     onClick={() => setIsStatementModalOpen(false)}
-                    className="w-full sm:w-auto px-4 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-800 text-xs font-bold text-slate-600 dark:text-zinc-400 cursor-pointer"
+                    className="w-full sm:w-auto px-4 py-2.5 rounded-xl border border-[var(--line)] text-xs font-bold text-[var(--mute)] hover:text-[var(--ink)] hover:bg-[var(--bg2)] cursor-pointer"
                   >
                     {t.cancel}
                   </button>
@@ -2940,7 +2947,7 @@ export default function CustomerFolderSystem({
                     target="_blank"
                     rel="noreferrer"
                     onClick={() => setIsStatementModalOpen(false)}
-                    className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-xl bg-[#16A34A] hover:bg-[#15803D] text-white text-xs font-extrabold shadow-sm transition-colors"
+                    className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-xl bg-[#0b7a52] hover:bg-[#096443] text-white text-xs font-extrabold shadow-sm transition-colors"
                   >
                     <MessageSquare className="h-4 w-4" />
                     <span>

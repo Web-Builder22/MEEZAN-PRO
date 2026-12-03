@@ -2,13 +2,12 @@ import React from 'react';
 import { Language } from './translations';
 
 /**
- * Centralized Brand Configuration for MeezanFlow
- * "Meezan" represents balance and financial accuracy; "Flow" represents smooth business operations.
+ * Centralized Brand Configuration for Meezan Pro
  */
 export const BRAND = {
-  name: 'MeezanFlow',
-  displayName: 'MeezanFlow',
-  nameUr: 'میزان فلو',
+  name: 'Meezan Pro',
+  displayName: 'Meezan Pro',
+  nameUr: 'میزان پرو',
   tagline: 'Every Account. Perfectly Balanced.',
   taglineSecondary: 'Balance your business. Flow with confidence.',
   taglineUr: 'ہر کھاتہ۔ مکمل توازن کے ساتھ۔',
@@ -26,8 +25,8 @@ export const BRAND = {
   getTagline(lang: Language = 'en') {
     return lang === 'en' ? this.tagline : this.taglineUr;
   },
-  exportPrefix: 'meezanflow_backup',
-  defaultBusinessName: 'MeezanFlow Business'
+  exportPrefix: 'meezan_pro_backup',
+  defaultBusinessName: 'Meezan Pro Business'
 } as const;
 
 interface MeezanLogoProps {
@@ -36,10 +35,7 @@ interface MeezanLogoProps {
 }
 
 /**
- * Distinctive, High-End Fintech MeezanFlow Emblem:
- * - Deep Forest & Emerald Green enclosure (#042F24 -> #064E3B) with subtle Gold border
- * - "Meezan": Precision architectural gold equilibrium scale & fulcrum (#D4AF37)
- * - "Flow": Ascending emerald-and-white liquidity wave underneath
+ * Bespoke MeezanFlow Balance Scale Mark (SVG)
  */
 export function MeezanFlowLogo({ size = 'md', className = '' }: MeezanLogoProps) {
   const normalizedSize: 'sm' | 'md' | 'lg' =
@@ -53,70 +49,27 @@ export function MeezanFlowLogo({ size = 'md', className = '' }: MeezanLogoProps)
 
   const dimensions =
     normalizedSize === 'sm'
-      ? 'h-8 w-8 rounded-lg'
+      ? 'h-7 w-7'
       : normalizedSize === 'lg'
-      ? 'h-12 w-12 rounded-2xl'
-      : 'h-9 w-9 rounded-xl';
-
-  const svgSize =
-    normalizedSize === 'sm' ? 'h-4.5 w-4.5' : normalizedSize === 'lg' ? 'h-7 w-7' : 'h-5 w-5';
+      ? 'h-11 w-11'
+      : 'h-8 w-8';
 
   return (
-    <div
-      className={`${dimensions} bg-gradient-to-br from-[#022C22] via-[#042F24] to-[#065F46] border border-[#D4AF37]/40 flex items-center justify-center shadow-xs shrink-0 select-none ${className}`}
+    <svg
+      viewBox="0 0 32 32"
       aria-hidden="true"
+      className={`${dimensions} shrink-0 select-none ${className}`}
     >
-      <svg
-        viewBox="0 0 36 36"
+      <rect width="32" height="32" rx="9" fill="#0b3327" stroke="#d9b449" strokeWidth="1.2" />
+      <path
+        d="M16 6v20M7 11h18M7 11l-3 8a4 4 0 0 0 6 0zM25 11l-3 8a4 4 0 0 0 6 0z"
+        stroke="#d9b449"
+        strokeWidth="1.8"
         fill="none"
-        xmlns="http://www.w3.org/2000/svg"
-        className={svgSize}
-      >
-        {/* Subtle Gold Outer Geometric Diamond Accent */}
-        <path
-          d="M18 4.5L29.5 11.5V24.5L18 31.5L6.5 24.5V11.5L18 4.5Z"
-          stroke="#D4AF37"
-          strokeOpacity="0.28"
-          strokeWidth="1.2"
-        />
-
-        {/* Central Balance Fulcrum Pillar (Meezan) */}
-        <path
-          d="M18 8V23"
-          stroke="#D4AF37"
-          strokeWidth="2.3"
-          strokeLinecap="round"
-        />
-        <circle cx="18" cy="7.5" r="2.1" fill="#D4AF37" />
-
-        {/* Horizontal Precision Balance Beam */}
-        <path
-          d="M9 13.5H27"
-          stroke="#FFFFFF"
-          strokeWidth="2.1"
-          strokeLinecap="round"
-        />
-
-        {/* Balanced Scale Nodes */}
-        <path
-          d="M9.5 13.5V17M26.5 13.5V17"
-          stroke="#D4AF37"
-          strokeWidth="1.6"
-          strokeLinecap="round"
-        />
-        <circle cx="9.5" cy="18" r="2" fill="#34D399" />
-        <circle cx="26.5" cy="18" r="2" fill="#34D399" />
-
-        {/* Smooth Flowing Financial Wave (Flow) */}
-        <path
-          d="M8 25.5C11.5 23 14.5 28 18 25.5C21.5 23 24.5 28 28 25.5"
-          stroke="#D4AF37"
-          strokeWidth="2.2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      </svg>
-    </div>
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
   );
 }
 
@@ -124,7 +77,7 @@ export function MeezanFlowLogo({ size = 'md', className = '' }: MeezanLogoProps)
  * Extracts 1-2 uppercase initials from a customer or supplier name
  */
 export function getPartyInitials(name: string): string {
-  if (!name || !name.trim()) return 'MF';
+  if (!name || !name.trim()) return 'MP';
   const words = name.trim().split(/\s+/).filter(Boolean);
   if (words.length >= 2) {
     return (words[0][0] + words[1][0]).toUpperCase();
@@ -140,15 +93,12 @@ interface PartyAvatarProps {
 }
 
 /**
- * Refined Fintech Party Avatar:
- * - Soft emerald-tinted off-white circle (#ECFDF5) with subtle emerald/gold border
- * - Crisp deep emerald monogram initials
- * - Verified gold-and-emerald badge indicator
+ * Clean Party Avatar matching MeezanFlow surface tokens
  */
 export function PartyAvatar({
   name,
   size = 'md',
-  showBadge = true,
+  showBadge = false,
   className = ''
 }: PartyAvatarProps) {
   const initials = getPartyInitials(name);
@@ -156,22 +106,22 @@ export function PartyAvatar({
     size === 'sm'
       ? 'h-9 w-9 text-xs'
       : size === 'lg'
-      ? 'h-13 w-13 text-base'
-      : 'h-11 w-11 text-sm';
+      ? 'h-12 w-12 text-base'
+      : 'h-[42px] w-[42px] text-[14px]';
 
   return (
     <div
-      className={`relative ${boxClass} rounded-xl bg-gradient-to-br from-emerald-50 to-[#FAF9F6] dark:from-emerald-950/60 dark:to-zinc-900 border border-emerald-800/15 dark:border-emerald-500/25 flex items-center justify-center shrink-0 select-none shadow-2xs ${className}`}
+      className={`relative ${boxClass} rounded-[12px] bg-[var(--bg2)] border border-[var(--line)] flex items-center justify-center shrink-0 select-none ${className}`}
       aria-hidden="true"
     >
-      <span className="avatar-initial-peach leading-none">{initials}</span>
+      <span className="font-semibold text-[var(--good)] leading-none">
+        {initials}
+      </span>
       {showBadge && (
         <span
-          className="absolute -bottom-0.5 -right-0.5 h-3.5 w-3.5 rounded-full bg-[#064E3B] border border-[#D4AF37] flex items-center justify-center shadow-2xs"
-          title="Verified Ledger Account"
-        >
-          <span className="h-1.5 w-1.5 rounded-full bg-[#D4AF37]" />
-        </span>
+          className="absolute -bottom-0.5 -end-0.5 h-3 w-3 rounded-full bg-[var(--good)] border-2 border-[var(--card)]"
+          title="Verified Account"
+        />
       )}
     </div>
   );

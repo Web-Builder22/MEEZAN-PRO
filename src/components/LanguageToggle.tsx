@@ -8,6 +8,7 @@ interface LanguageToggleProps {
 export default function LanguageToggle({ language, setLanguage }: LanguageToggleProps) {
   const selectLanguage = (nextLang: Language) => {
     setLanguage(nextLang);
+    document.documentElement.lang = nextLang;
     document.documentElement.dir = nextLang === 'ur' ? 'rtl' : 'ltr';
     localStorage.setItem('lang', nextLang);
   };
@@ -23,22 +24,22 @@ export default function LanguageToggle({ language, setLanguage }: LanguageToggle
       dir="ltr"
       onClick={toggleLanguage}
       aria-label="Toggle language between English and Urdu"
-      className="inline-flex items-center p-1 rounded-full bg-slate-100/95 dark:bg-zinc-800/95 border border-slate-200/80 dark:border-zinc-700/80 shadow-inner select-none cursor-pointer transition-all focus:outline-none"
+      className="inline-flex items-center p-0.5 rounded-full bg-[var(--bg2)] border border-[var(--line)] select-none cursor-pointer transition-colors hover:border-[var(--gold)]"
     >
       <span
-        className={`px-3 py-1 rounded-full text-xs font-black tracking-wide transition-all duration-200 ${
+        className={`px-2.5 py-1 rounded-full text-xs font-bold tracking-wide transition-colors ${
           language === 'en'
-            ? 'bg-gradient-to-r from-[#064E3B] to-[#059669] text-white shadow-[0_2px_8px_rgba(5,150,105,0.4)]'
-            : 'text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white'
+            ? 'bg-[var(--gold)] text-[var(--gi)]'
+            : 'text-[var(--mute)] hover:text-[var(--ink)]'
         }`}
       >
         EN
       </span>
       <span
-        className={`px-3 py-1 rounded-full text-xs font-black leading-none transition-all duration-200 ${
+        className={`px-2.5 py-1 rounded-full text-xs font-bold leading-none transition-colors ${
           language === 'ur'
-            ? 'bg-gradient-to-r from-[#064E3B] to-[#059669] text-white shadow-[0_2px_8px_rgba(5,150,105,0.4)]'
-            : 'text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white'
+            ? 'bg-[var(--gold)] text-[var(--gi)]'
+            : 'text-[var(--mute)] hover:text-[var(--ink)]'
         }`}
       >
         اردو
@@ -46,4 +47,3 @@ export default function LanguageToggle({ language, setLanguage }: LanguageToggle
     </button>
   );
 }
-

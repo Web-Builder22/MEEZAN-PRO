@@ -21,7 +21,7 @@ import {
 import { Customer, Transaction } from '../types';
 import { Language } from '../translations';
 import { BRAND, MeezanFlowLogo, PartyAvatar } from '../brand';
-import { motion } from 'motion/react';
+import { motion, useReducedMotion } from 'motion/react';
 import {
   computeCustomerStatementData,
   generateCustomerStatementPdf,
@@ -51,6 +51,7 @@ export default function CustomerAccountReportModal({
   initialEndDate = '',
   onClose
 }: CustomerAccountReportModalProps) {
+  const shouldReduceMotion = useReducedMotion();
   const [datePreset, setDatePreset] = useState<DatePreset>(() =>
     initialStartDate || initialEndDate ? 'custom' : 'all'
   );
@@ -431,30 +432,28 @@ export default function CustomerAccountReportModal({
 
   return (
     <motion.div
-      initial={{ opacity: 0 }}
+      initial={shouldReduceMotion ? false : { opacity: 0 }}
       animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
+      exit={shouldReduceMotion ? undefined : { opacity: 0 }}
       className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex justify-center items-start sm:items-center p-2 sm:p-4 overflow-y-auto"
     >
       <motion.div
-        initial={{ opacity: 0, scale: 0.96, y: 14 }}
+        initial={shouldReduceMotion ? false : { opacity: 0, scale: 0.96, y: 14 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
-        transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-        className="bg-[#FAF9F6] dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800 rounded-3xl w-full max-w-5xl max-h-[94vh] flex flex-col shadow-2xl overflow-hidden my-auto"
+        transition={shouldReduceMotion ? { duration: 0 } : { duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+        className="bg-[var(--bg)] border border-[var(--line)] rounded-3xl w-full max-w-5xl max-h-[94vh] flex flex-col shadow-2xl overflow-hidden my-auto text-[var(--ink)]"
       >
-        {/* ================================================================= */}
-        {/* TOP MODAL BAR (EMERALD FINTECH MEEZANFLOW HEADER)                 */}
-        {/* ================================================================= */}
-        <div className="bg-meezan-header text-white px-4 py-3.5 sm:px-6 sm:py-4 flex items-center justify-between gap-3 shrink-0">
+        {/* TOP MODAL BAR */}
+        <div className="bg-[var(--bg2)] border-b border-[var(--line)] text-[var(--ink)] px-4 py-3.5 sm:px-6 sm:py-4 flex items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-3 min-w-0">
             <MeezanFlowLogo size={36} />
             <div className="min-w-0">
-              <h2 className="text-base sm:text-lg font-black text-outline tracking-wide truncate">
+              <h2 className="text-base sm:text-lg font-black tracking-wide truncate text-[var(--ink)]">
                 {language === 'en'
                   ? 'Complete Customer Account Report & Share'
                   : 'مکمل گاہک کھاتہ رپورٹ اور شیئرنگ'}
               </h2>
-              <p className="text-[11px] sm:text-xs text-white/90 font-bold truncate">
+              <p className="text-[11px] sm:text-xs text-[var(--mute)] font-bold truncate">
                 {statement.appName} • {customer.name} ({customer.phone || 'No Phone'})
               </p>
             </div>
@@ -464,22 +463,20 @@ export default function CustomerAccountReportModal({
             type="button"
             onClick={onClose}
             aria-label="Close report modal"
-            className="p-2 rounded-full bg-black/15 hover:bg-black/25 text-white transition-colors cursor-pointer shrink-0"
+            className="p-2 rounded-full bg-[var(--card)] border border-[var(--line)] hover:border-[var(--gold)] text-[var(--ink)] transition-colors cursor-pointer shrink-0"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
-        {/* ================================================================= */}
-        {/* SCROLLABLE BODY: CONTROLS + SHARING + LIVE FULL STATEMENT         */}
-        {/* ================================================================= */}
+        {/* SCROLLABLE BODY: CONTROLS + SHARING + LIVE FULL STATEMENT */}
         <div className="flex-1 overflow-y-auto p-3.5 sm:p-6 space-y-5">
           {/* 1. DATE RANGE & REPORTING PERIOD BAR */}
-          <div className="bg-white dark:bg-zinc-900 border border-slate-200/90 dark:border-zinc-800 rounded-2xl p-4 shadow-2xs space-y-3">
+          <div className="bg-[var(--card)] border border-[var(--line)] rounded-2xl p-4 space-y-3">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <Calendar className="h-4 w-4 text-[#059669]" />
-                <span className="text-xs sm:text-sm font-extrabold text-slate-900 dark:text-white">
+                <Calendar className="h-4 w-4 text-[var(--gold)]" />
+                <span className="text-xs sm:text-sm font-extrabold text-[var(--ink)]">
                   {language === 'en' ? 'Select Reporting Period' : 'رپورٹ کی مدت منتخب کریں'}
                 </span>
               </div>
@@ -501,8 +498,8 @@ export default function CustomerAccountReportModal({
                     onClick={() => handleSelectPreset(preset.id)}
                     className={`px-3 py-1.5 rounded-lg text-xs font-extrabold transition-all cursor-pointer ${
                       datePreset === preset.id
-                        ? 'bg-meezan-btn text-white shadow-2xs'
-                        : 'bg-slate-100 dark:bg-zinc-800 text-slate-700 dark:text-zinc-300 hover:bg-slate-200 dark:hover:bg-zinc-700'
+                        ? 'bg-[var(--gold)] text-[var(--gi)]'
+                        : 'bg-[var(--bg2)] text-[var(--mute)] hover:text-[var(--ink)] border border-[var(--line)]'
                     }`}
                   >
                     {language === 'en' ? preset.labelEn : preset.labelUr}
@@ -514,7 +511,7 @@ export default function CustomerAccountReportModal({
             {/* Custom Start & End Date Inputs */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1 items-end">
               <div>
-                <label className="block text-[11px] font-extrabold text-slate-500 dark:text-zinc-400 uppercase mb-1">
+                <label className="block text-[11px] font-extrabold text-[var(--mute)] uppercase mb-1">
                   {language === 'en' ? 'Start Date (From)' : 'شروع کی تاریخ'}
                 </label>
                 <input
@@ -524,12 +521,12 @@ export default function CustomerAccountReportModal({
                     setDatePreset('custom');
                     setStartDate(e.target.value);
                   }}
-                  className="w-full px-3 py-2 min-h-[40px] rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-950 text-xs font-mono font-bold text-slate-800 dark:text-zinc-200 focus:outline-none focus:ring-2 focus:ring-[#059669]"
+                  className="w-full px-3 py-2 min-h-[40px] rounded-xl border border-[var(--line)] bg-[var(--bg)] text-xs font-mono font-bold text-[var(--ink)] focus:outline-none focus:ring-2 focus:ring-[var(--gold)]"
                 />
               </div>
 
               <div>
-                <label className="block text-[11px] font-extrabold text-slate-500 dark:text-zinc-400 uppercase mb-1">
+                <label className="block text-[11px] font-extrabold text-[var(--mute)] uppercase mb-1">
                   {language === 'en' ? 'End Date (To)' : 'آخری تاریخ'}
                 </label>
                 <input
@@ -539,7 +536,7 @@ export default function CustomerAccountReportModal({
                     setDatePreset('custom');
                     setEndDate(e.target.value);
                   }}
-                  className="w-full px-3 py-2 min-h-[40px] rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-950 text-xs font-mono font-bold text-slate-800 dark:text-zinc-200 focus:outline-none focus:ring-2 focus:ring-[#059669]"
+                  className="w-full px-3 py-2 min-h-[40px] rounded-xl border border-[var(--line)] bg-[var(--bg)] text-xs font-mono font-bold text-[var(--ink)] focus:outline-none focus:ring-2 focus:ring-[var(--gold)]"
                 />
               </div>
 
@@ -548,16 +545,16 @@ export default function CustomerAccountReportModal({
                   <button
                     type="button"
                     onClick={() => handleSelectPreset('all')}
-                    className="px-3.5 py-2 min-h-[40px] rounded-xl border border-slate-200 dark:border-zinc-700 text-xs font-bold text-slate-600 dark:text-zinc-300 hover:bg-slate-100 dark:hover:bg-zinc-800 cursor-pointer"
+                    className="px-3.5 py-2 min-h-[40px] rounded-xl border border-[var(--line)] bg-[var(--bg2)] text-xs font-bold text-[var(--ink)] hover:border-[var(--gold)] cursor-pointer"
                   >
                     {language === 'en' ? 'Reset to All History' : 'مکمل ریکارڈ دکھائیں'}
                   </button>
                 )}
-                <div className="text-right">
-                  <span className="block text-[11px] text-slate-400 font-bold">
+                <div className="text-end">
+                  <span className="block text-[11px] text-[var(--mute)] font-bold">
                     {language === 'en' ? 'Active Period' : 'منتخب مدت'}
                   </span>
-                  <span className="text-xs font-extrabold text-[#059669] dark:text-[#10B981]">
+                  <span className="text-xs font-extrabold text-[var(--good)]">
                     {statement.periodLabel}
                   </span>
                 </div>
@@ -566,30 +563,30 @@ export default function CustomerAccountReportModal({
           </div>
 
           {/* 2. SHARING & EXPORT ACTION BUTTONS GRID */}
-          <div className="bg-white dark:bg-zinc-900 border border-slate-200/90 dark:border-zinc-800 rounded-2xl p-4 shadow-2xs space-y-3">
+          <div className="bg-[var(--card)] border border-[var(--line)] rounded-2xl p-4 space-y-3">
             <div className="flex items-center justify-between">
-              <span className="text-xs sm:text-sm font-extrabold text-slate-900 dark:text-white">
+              <span className="text-xs sm:text-sm font-extrabold text-[var(--ink)]">
                 {language === 'en'
                   ? 'Share or Export Official Statement'
                   : 'رپورٹ شیئر یا ڈاؤن لوڈ کریں'}
               </span>
-              <span className="text-[11px] font-bold text-slate-500 dark:text-zinc-400">
+              <span className="text-[11px] font-bold text-[var(--mute)]">
                 {statement.rows.length}{' '}
                 {language === 'en' ? 'transaction(s) in report' : 'لین دین شامل ہیں'}
               </span>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
-              {/* Option 1: Share PDF (Native Share Sheet) */}
+              {/* Option 1: Share PDF */}
               <button
                 id="report-share-pdf-btn"
                 type="button"
                 disabled={isGeneratingPdf}
                 onClick={handleSharePdf}
-                className="flex items-center justify-center gap-2 px-4 py-3 min-h-[48px] rounded-2xl bg-meezan-btn text-white font-extrabold text-xs sm:text-sm shadow-sm hover:opacity-95 active:scale-98 transition-all cursor-pointer disabled:opacity-50"
+                className="flex items-center justify-center gap-2 px-4 py-3 min-h-[48px] rounded-2xl bg-[var(--gold)] text-[var(--gi)] font-extrabold text-xs sm:text-sm hover:brightness-105 active:scale-98 transition-all cursor-pointer disabled:opacity-50"
               >
                 <Share2 className="h-4 w-4 shrink-0" />
-                <span className="text-outline">
+                <span>
                   {language === 'en' ? 'SHARE PDF' : 'پی ڈی ایف شیئر کریں'}
                 </span>
               </button>
@@ -600,7 +597,7 @@ export default function CustomerAccountReportModal({
                 type="button"
                 disabled={isGeneratingPdf}
                 onClick={handleDownloadPdf}
-                className="flex items-center justify-center gap-2 px-4 py-3 min-h-[48px] rounded-2xl border-2 border-[#059669] bg-emerald-50/70 dark:bg-zinc-800 text-[#064E3B] dark:text-emerald-400 font-extrabold text-xs sm:text-sm hover:bg-emerald-100/70 transition-all cursor-pointer disabled:opacity-50"
+                className="flex items-center justify-center gap-2 px-4 py-3 min-h-[48px] rounded-2xl border-2 border-[var(--good)] bg-[var(--good)]/10 text-[var(--good)] font-extrabold text-xs sm:text-sm hover:bg-[var(--good)]/20 transition-all cursor-pointer disabled:opacity-50"
               >
                 <Download className="h-4 w-4 shrink-0" />
                 <span>{language === 'en' ? 'Download PDF' : 'پی ڈی ایف ڈاؤن لوڈ'}</span>
@@ -612,10 +609,10 @@ export default function CustomerAccountReportModal({
                 type="button"
                 disabled={isGeneratingPdf}
                 onClick={handleShareViaWhatsApp}
-                className="flex items-center justify-center gap-2 px-4 py-3 min-h-[48px] rounded-2xl bg-[#16A34A] hover:bg-[#15803D] text-white font-extrabold text-xs sm:text-sm shadow-sm transition-all cursor-pointer disabled:opacity-50"
+                className="flex items-center justify-center gap-2 px-4 py-3 min-h-[48px] rounded-2xl bg-[var(--good)] text-[#06241b] font-extrabold text-xs sm:text-sm hover:brightness-105 transition-all cursor-pointer disabled:opacity-50"
               >
                 <MessageSquare className="h-4 w-4 shrink-0" />
-                <span className="text-outline">
+                <span>
                   {language === 'en' ? 'WHATSAPP SHARE' : 'واٹس ایپ شیئر'}
                 </span>
               </button>
@@ -625,25 +622,25 @@ export default function CustomerAccountReportModal({
                 id="report-share-summary-btn"
                 type="button"
                 onClick={handleShareSummary}
-                className="flex items-center justify-center gap-2 px-4 py-3 min-h-[48px] rounded-2xl border border-slate-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-slate-800 dark:text-zinc-200 font-extrabold text-xs sm:text-sm hover:bg-slate-50 dark:hover:bg-zinc-800 transition-all cursor-pointer"
+                className="flex items-center justify-center gap-2 px-4 py-3 min-h-[48px] rounded-2xl border border-[var(--line)] bg-[var(--bg2)] text-[var(--ink)] font-extrabold text-xs sm:text-sm hover:border-[var(--gold)] transition-all cursor-pointer"
               >
-                <FileText className="h-4 w-4 text-[#059669] shrink-0" />
+                <FileText className="h-4 w-4 text-[var(--gold)] shrink-0" />
                 <span>{language === 'en' ? 'Share Summary' : 'خلاصہ شیئر کریں'}</span>
               </button>
             </div>
 
-            {/* Secondary Quick Utility Bar: Copy Summary & Print */}
-            <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-100 dark:border-zinc-800">
+            {/* Secondary Quick Utility Bar */}
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-[var(--line)]">
               <div className="flex items-center gap-2 flex-wrap">
                 <button
                   type="button"
                   onClick={handleCopySummary}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 dark:text-zinc-300 hover:bg-slate-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold text-[var(--ink)] hover:bg-[var(--bg2)] transition-colors cursor-pointer"
                 >
                   {copiedSummary ? (
-                    <Check className="h-3.5 w-3.5 text-emerald-600" />
+                    <Check className="h-3.5 w-3.5 text-[var(--good)]" />
                   ) : (
-                    <Copy className="h-3.5 w-3.5 text-slate-400" />
+                    <Copy className="h-3.5 w-3.5 text-[var(--mute)]" />
                   )}
                   <span>
                     {copiedSummary
@@ -659,14 +656,14 @@ export default function CustomerAccountReportModal({
                 <button
                   type="button"
                   onClick={handlePrintStatement}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 dark:text-zinc-300 hover:bg-slate-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold text-[var(--ink)] hover:bg-[var(--bg2)] transition-colors cursor-pointer"
                 >
-                  <Printer className="h-3.5 w-3.5 text-[#059669]" />
+                  <Printer className="h-3.5 w-3.5 text-[var(--good)]" />
                   <span>{language === 'en' ? 'Print / Open PDF' : 'پرنٹ کریں'}</span>
                 </button>
               </div>
 
-              <span className="text-[11px] text-slate-400">
+              <span className="text-[11px] text-[var(--mute)]">
                 {language === 'en'
                   ? 'Supports WhatsApp, Email, Bluetooth & system share sheet'
                   : 'واٹس ایپ، ای میل اور بلوٹوتھ کے ذریعے شیئر کریں'}
@@ -678,22 +675,22 @@ export default function CustomerAccountReportModal({
               <div
                 className={`p-3 rounded-xl border text-xs font-bold flex items-start gap-2.5 ${
                   feedbackBanner.type === 'success'
-                    ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-900 text-emerald-800 dark:text-emerald-300'
+                    ? 'bg-[var(--good)]/10 border-[var(--good)]/30 text-[var(--good)]'
                     : feedbackBanner.type === 'error'
-                    ? 'bg-red-50 dark:bg-red-950/40 border-red-200 dark:border-red-900 text-red-700 dark:text-red-300'
-                    : 'bg-emerald-50/70 dark:bg-zinc-800 border-emerald-200 dark:border-zinc-700 text-slate-800 dark:text-zinc-200'
+                    ? 'bg-[#b91c1c]/10 border-[#b91c1c]/30 dark:border-[#f08a6b]/40 text-[#b91c1c] dark:text-[#f08a6b]'
+                    : 'bg-[var(--bg2)] border-[var(--line)] text-[var(--ink)]'
                 }`}
               >
                 {feedbackBanner.type === 'error' ? (
-                  <AlertCircle className="h-4 w-4 shrink-0 mt-0.5 text-red-600" />
+                  <AlertCircle className="h-4 w-4 shrink-0 mt-0.5 text-[#b91c1c] dark:text-[#f08a6b]" />
                 ) : (
-                  <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5 text-[#059669]" />
+                  <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5 text-[var(--good)]" />
                 )}
                 <span className="flex-1 leading-relaxed">{feedbackBanner.message}</span>
                 <button
                   type="button"
                   onClick={() => setFeedbackBanner(null)}
-                  className="text-slate-400 hover:text-slate-600 cursor-pointer"
+                  className="text-[var(--mute)] hover:text-[var(--ink)] cursor-pointer"
                 >
                   <X className="h-3.5 w-3.5" />
                 </button>
@@ -701,46 +698,44 @@ export default function CustomerAccountReportModal({
             )}
           </div>
 
-          {/* ================================================================= */}
-          {/* 3. COMPLETE ACCOUNT STATEMENT DOCUMENT PREVIEW                    */}
-          {/* ================================================================= */}
-          <div className="bg-white dark:bg-zinc-900 border border-gray-200 dark:border-zinc-800 rounded-2xl overflow-hidden shadow-sm">
+          {/* 3. COMPLETE ACCOUNT STATEMENT DOCUMENT PREVIEW */}
+          <div className="bg-[var(--card)] border border-[var(--line)] rounded-2xl overflow-hidden shadow-sm">
             {/* Statement Document Branded Header */}
-            <div className="bg-meezan-header text-white p-5 sm:p-6">
+            <div className="bg-[#0b3327] border-b border-[#1b4a3b] text-[#f4efe2] p-5 sm:p-6">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div className="flex items-center gap-3.5">
                   <MeezanFlowLogo size={44} />
                   <div>
                     <div className="flex items-center gap-2 flex-wrap">
-                      <h3 className="text-xl sm:text-2xl font-black text-outline tracking-wide">
+                      <h3 className="text-xl sm:text-2xl font-black tracking-wide text-[#f4efe2]">
                         {statement.appName}
                       </h3>
                       {statement.businessName &&
                         statement.businessName.toLowerCase() !==
                           statement.appName.toLowerCase() && (
-                          <span className="text-xs font-extrabold bg-black/20 px-2.5 py-0.5 rounded-full">
+                          <span className="text-xs font-extrabold bg-[#d9b449]/20 text-[#d9b449] border border-[#d9b449]/35 px-2.5 py-0.5 rounded-full">
                             {statement.businessName}
                           </span>
                         )}
                     </div>
-                    <p className="text-xs text-white/90 font-semibold mt-0.5">
+                    <p className="text-xs text-[#9fb8ac] font-semibold mt-0.5">
                       {BRAND.tagline}
                     </p>
                   </div>
                 </div>
 
-                <div className="sm:text-right border-t sm:border-t-0 border-white/20 pt-3 sm:pt-0">
-                  <div className="text-xs font-black uppercase tracking-wider text-white/90">
+                <div className="sm:text-end border-t sm:border-t-0 border-[#1b4a3b] pt-3 sm:pt-0">
+                  <div className="text-xs font-black uppercase tracking-wider text-[#d9b449]">
                     {language === 'en' ? 'OFFICIAL ACCOUNT STATEMENT' : 'مکمل کھاتہ اسٹیٹمنٹ'}
                   </div>
-                  <div className="text-xs font-bold text-white/95 mt-1 flex sm:justify-end items-center gap-1.5">
-                    <Clock className="h-3.5 w-3.5 shrink-0" />
+                  <div className="text-xs font-bold text-[#f4efe2]/95 mt-1 flex sm:justify-end items-center gap-1.5">
+                    <Clock className="h-3.5 w-3.5 shrink-0 text-[#5fd6a0]" />
                     <span>
                       {language === 'en' ? 'Generated:' : 'تاریخ اجرا:'}{' '}
                       {statement.generatedAtFormatted}
                     </span>
                   </div>
-                  <div className="text-xs font-bold text-white/90 mt-0.5">
+                  <div className="text-xs font-bold text-[#9fb8ac] mt-0.5">
                     {language === 'en' ? 'Period:' : 'مدت:'} {statement.periodLabel}
                   </div>
                 </div>
@@ -749,28 +744,28 @@ export default function CustomerAccountReportModal({
 
             <div className="p-4 sm:p-6 space-y-6">
               {/* Customer Contact Info & Final Status Row */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 p-4 rounded-2xl bg-gray-50 dark:bg-zinc-950/70 border border-gray-200/80 dark:border-zinc-800">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 p-4 rounded-2xl bg-[var(--bg)] border border-[var(--line)]">
                 <div className="flex items-start gap-3.5">
                   <PartyAvatar name={customer.name} size="lg" />
                   <div className="min-w-0 flex-1">
-                    <span className="text-[10px] font-extrabold uppercase tracking-wider text-gray-400 block">
+                    <span className="text-[10px] font-extrabold uppercase tracking-wider text-[var(--mute)] block">
                       {language === 'en' ? 'Customer Account Holder' : 'گاہک کی تفصیل'}
                     </span>
-                    <h4 className="text-base sm:text-lg font-extrabold text-gray-900 dark:text-white break-words">
+                    <h4 className="text-base sm:text-lg font-extrabold text-[var(--ink)] break-words">
                       {customer.name}
                     </h4>
-                    <div className="space-y-1 mt-1 text-xs text-slate-600 dark:text-zinc-300">
+                    <div className="space-y-1 mt-1 text-xs text-[var(--ink)]">
                       <div className="flex items-center gap-1.5 font-mono">
-                        <Phone className="h-3.5 w-3.5 text-[#059669] shrink-0" />
+                        <Phone className="h-3.5 w-3.5 text-[var(--good)] shrink-0" />
                         <span>{customer.phone || 'Not provided'}</span>
                       </div>
                       {customer.email && (
                         <div className="flex items-center gap-1.5 break-all">
-                          <Mail className="h-3.5 w-3.5 text-[#059669] shrink-0" />
+                          <Mail className="h-3.5 w-3.5 text-[var(--good)] shrink-0" />
                           <span>{customer.email}</span>
                         </div>
                       )}
-                      <div className="flex items-center gap-1.5 text-[11px] text-slate-400">
+                      <div className="flex items-center gap-1.5 text-[11px] text-[var(--mute)]">
                         <Building2 className="h-3.5 w-3.5 shrink-0" />
                         <span>
                           {language === 'en' ? 'Managed by:' : 'کاروبار:'}{' '}
@@ -781,22 +776,22 @@ export default function CustomerAccountReportModal({
                   </div>
                 </div>
 
-                <div className="flex flex-col justify-center md:items-end md:text-right border-t md:border-t-0 pt-3 md:pt-0 border-slate-200/70 dark:border-zinc-800">
-                  <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
+                <div className="flex flex-col justify-center md:items-end md:text-end border-t md:border-t-0 pt-3 md:pt-0 border-[var(--line)]">
+                  <span className="text-[10px] font-extrabold uppercase tracking-wider text-[var(--mute)]">
                     {language === 'en' ? 'Final Outstanding Balance' : 'حتمی بقایا بیلنس'}
                   </span>
                   <div
                     className={`text-2xl sm:text-3xl font-black tabular-nums mt-0.5 ${
                       statement.balanceDirection === 'receivable'
-                        ? 'text-receivable-maroon'
+                        ? 'text-[#b91c1c] dark:text-[#f08a6b]'
                         : statement.balanceDirection === 'payable'
-                        ? 'text-payable-green'
-                        : 'text-slate-500'
+                        ? 'text-[var(--good)]'
+                        : 'text-[var(--mute)]'
                     }`}
                   >
                     {formatRs(Math.abs(statement.closingBalance))}
                   </div>
-                  <span className="text-xs text-outline-label mt-1">
+                  <span className="text-xs text-[var(--mute)] mt-1">
                     {statement.balanceDirection === 'receivable'
                       ? language === 'en'
                         ? "Customer Owes Business (You'll Get)"
@@ -815,14 +810,14 @@ export default function CustomerAccountReportModal({
               {/* 4 Key Accounting Metrics Row */}
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
                 {/* 1. Opening Balance */}
-                <div className="p-3.5 rounded-2xl bg-emerald-50/50 dark:bg-zinc-950 border border-emerald-200/60 dark:border-zinc-800">
-                  <span className="text-[11px] font-extrabold text-slate-500 dark:text-zinc-400 uppercase block">
+                <div className="p-3.5 rounded-2xl bg-[var(--bg2)] border border-[var(--line)]">
+                  <span className="text-[11px] font-extrabold text-[var(--mute)] uppercase block">
                     {language === 'en' ? 'Opening Balance' : 'ابتدائی بیلنس'}
                   </span>
-                  <span className="text-base sm:text-lg font-extrabold tabular-nums text-slate-900 dark:text-white mt-1 block">
+                  <span className="text-base sm:text-lg font-extrabold tabular-nums text-[var(--ink)] mt-1 block">
                     {formatRs(Math.abs(statement.openingBalance))}
                   </span>
-                  <span className="text-[11px] text-slate-500 dark:text-zinc-400">
+                  <span className="text-[11px] text-[var(--mute)]">
                     {statement.openingBalance > 0
                       ? language === 'en'
                         ? "Receivable (You'll Get)"
@@ -837,55 +832,55 @@ export default function CustomerAccountReportModal({
                   </span>
                 </div>
 
-                {/* 2. Total Credit / Payment Given */}
-                <div className="p-3.5 rounded-2xl bg-gray-50 dark:bg-zinc-950 border border-gray-200/80 dark:border-zinc-800">
-                  <span className="text-[11px] font-extrabold text-gray-500 dark:text-zinc-400 uppercase block">
+                {/* 2. Total Credit */}
+                <div className="p-3.5 rounded-2xl bg-[var(--bg)] border border-[var(--line)]">
+                  <span className="text-[11px] font-extrabold text-[var(--mute)] uppercase block">
                     {language === 'en'
                       ? 'Total Credit (Payment Given)'
                       : 'کل ادھار / دیا گیا (Credit)'}
                   </span>
-                  <span className="text-base sm:text-lg font-extrabold tabular-nums text-receivable-maroon mt-1 block">
+                  <span className="text-base sm:text-lg font-extrabold tabular-nums text-[#b91c1c] dark:text-[#f08a6b] mt-1 block">
                     {formatRs(statement.totalCredit)}
                   </span>
-                  <span className="text-[11px] text-gray-500 dark:text-zinc-400">
+                  <span className="text-[11px] text-[var(--mute)]">
                     {statement.rows.filter((r) => r.type === 'credit').length}{' '}
                     {language === 'en' ? 'credit entries' : 'ادھار اندراجات'}
                   </span>
                 </div>
 
-                {/* 3. Total Debit / Payment Received */}
-                <div className="p-3.5 rounded-2xl bg-gray-50 dark:bg-zinc-950 border border-gray-200/80 dark:border-zinc-800">
-                  <span className="text-[11px] font-extrabold text-gray-500 dark:text-zinc-400 uppercase block">
+                {/* 3. Total Debit */}
+                <div className="p-3.5 rounded-2xl bg-[var(--bg)] border border-[var(--line)]">
+                  <span className="text-[11px] font-extrabold text-[var(--mute)] uppercase block">
                     {language === 'en'
                       ? 'Total Debit (Payment Received)'
                       : 'کل وصولی (Payment Received)'}
                   </span>
-                  <span className="text-base sm:text-lg font-extrabold tabular-nums text-payable-green mt-1 block">
+                  <span className="text-base sm:text-lg font-extrabold tabular-nums text-[var(--good)] mt-1 block">
                     {formatRs(statement.totalDebit)}
                   </span>
-                  <span className="text-[11px] text-gray-500 dark:text-zinc-400">
+                  <span className="text-[11px] text-[var(--mute)]">
                     {statement.rows.filter((r) => r.type === 'debit').length}{' '}
                     {language === 'en' ? 'payment entries' : 'وصولی اندراجات'}
                   </span>
                 </div>
 
                 {/* 4. Final Closing Balance */}
-                <div className="p-3.5 rounded-2xl bg-gray-50 dark:bg-zinc-950 border border-gray-200/80 dark:border-zinc-800">
-                  <span className="text-[11px] font-extrabold text-gray-500 dark:text-zinc-400 uppercase block">
+                <div className="p-3.5 rounded-2xl bg-[var(--bg)] border border-[var(--line)]">
+                  <span className="text-[11px] font-extrabold text-[var(--mute)] uppercase block">
                     {language === 'en' ? 'Closing Balance' : 'حتمی بقایا بیلنس'}
                   </span>
                   <span
                     className={`text-base sm:text-lg font-extrabold tabular-nums mt-1 block ${
                       statement.balanceDirection === 'receivable'
-                        ? 'text-receivable-maroon'
+                        ? 'text-[#b91c1c] dark:text-[#f08a6b]'
                         : statement.balanceDirection === 'payable'
-                        ? 'text-payable-green'
-                        : 'text-gray-600 dark:text-zinc-300'
+                        ? 'text-[var(--good)]'
+                        : 'text-[var(--ink)]'
                     }`}
                   >
                     {formatRs(Math.abs(statement.closingBalance))}
                   </span>
-                  <span className="text-[11px] text-gray-500 dark:text-zinc-400">
+                  <span className="text-[11px] text-[var(--mute)]">
                     {statement.balanceDirection === 'receivable'
                       ? language === 'en'
                         ? 'Customer Owes You'
@@ -904,63 +899,63 @@ export default function CustomerAccountReportModal({
               {/* Complete Chronological Ledger Table */}
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <h4 className="text-xs sm:text-sm font-extrabold text-gray-900 dark:text-white uppercase tracking-wider">
+                  <h4 className="text-xs sm:text-sm font-extrabold text-[var(--ink)] uppercase tracking-wider">
                     {language === 'en'
                       ? 'Itemized Transaction Ledger & Running Balance'
                       : 'مکمل لین دین اور بقایا بیلنس کی تفصیل'}
                   </h4>
-                  <span className="text-xs text-gray-500">
+                  <span className="text-xs text-[var(--mute)]">
                     {language === 'en' ? 'Chronological Order' : 'تاریخ وار ترتیب'}
                   </span>
                 </div>
 
-                <div className="overflow-x-auto border border-gray-200 dark:border-zinc-800 rounded-2xl">
-                  <table className="w-full text-left border-collapse min-w-[720px]">
+                <div className="overflow-x-auto border border-[var(--line)] rounded-2xl">
+                  <table className="w-full text-start border-collapse min-w-[720px]">
                     <thead>
-                      <tr className="bg-meezan-header text-white text-[11px] font-extrabold uppercase">
+                      <tr className="bg-[#0b3327] text-[#f4efe2] text-[11px] font-extrabold uppercase">
                         <th className="py-3 px-3 text-center w-10">#</th>
                         <th className="py-3 px-3">{language === 'en' ? 'Date & Time' : 'تاریخ و وقت'}</th>
                         <th className="py-3 px-3">{language === 'en' ? 'Ref #' : 'حوالہ نمبر'}</th>
                         <th className="py-3 px-3">{language === 'en' ? 'Type' : 'قسم'}</th>
                         <th className="py-3 px-3">{language === 'en' ? 'Description' : 'تفصیل'}</th>
-                        <th className="py-3 px-3 text-right">
+                        <th className="py-3 px-3 text-end">
                           {language === 'en' ? 'Credit / Given (Rs)' : 'ادھار / دیا گیا'}
                         </th>
-                        <th className="py-3 px-3 text-right">
+                        <th className="py-3 px-3 text-end">
                           {language === 'en' ? 'Debit / Received (Rs)' : 'وصولی'}
                         </th>
-                        <th className="py-3 px-3 text-right">
+                        <th className="py-3 px-3 text-end">
                           {language === 'en' ? 'Running Balance' : 'بقایا بیلنس'}
                         </th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-gray-200/80 dark:divide-zinc-800 text-xs">
+                    <tbody className="divide-y divide-[var(--line)] text-xs">
                       {/* Explicit Opening Balance Row */}
-                      <tr className="bg-emerald-50/50 dark:bg-zinc-900/90 font-bold">
-                        <td className="py-2.5 px-3 text-center text-gray-400">—</td>
-                        <td className="py-2.5 px-3 font-mono text-gray-700 dark:text-zinc-300">
+                      <tr className="bg-[var(--bg2)] font-bold">
+                        <td className="py-2.5 px-3 text-center text-[var(--mute)]">—</td>
+                        <td className="py-2.5 px-3 font-mono text-[var(--ink)]">
                           {statement.startDate || (language === 'en' ? 'Account Start' : 'شروع سے')}
                         </td>
-                        <td className="py-2.5 px-3 font-mono text-gray-500">OPEN-BAL</td>
-                        <td className="py-2.5 px-3 text-gray-800 dark:text-zinc-200">
+                        <td className="py-2.5 px-3 font-mono text-[var(--mute)]">OPEN-BAL</td>
+                        <td className="py-2.5 px-3 text-[var(--ink)]">
                           {language === 'en' ? 'Opening Balance' : 'ابتدائی بیلنس'}
                         </td>
-                        <td className="py-2.5 px-3 text-gray-600 dark:text-zinc-400">
+                        <td className="py-2.5 px-3 text-[var(--mute)]">
                           {language === 'en'
                             ? 'Balance brought forward at start of reporting period'
                             : 'منتخب مدت کے آغاز پر ابتدائی بیلنس'}
                         </td>
-                        <td className="py-2.5 px-3 text-right font-mono text-receivable-maroon">
+                        <td className="py-2.5 px-3 text-end font-mono text-[#b91c1c] dark:text-[#f08a6b]">
                           {statement.openingBalance > 0 ? formatRs(statement.openingBalance) : '—'}
                         </td>
-                        <td className="py-2.5 px-3 text-right font-mono text-payable-green">
+                        <td className="py-2.5 px-3 text-end font-mono text-[var(--good)]">
                           {statement.openingBalance < 0
                             ? formatRs(Math.abs(statement.openingBalance))
                             : '—'}
                         </td>
-                        <td className="py-2.5 px-3 text-right font-mono font-extrabold text-gray-900 dark:text-white">
+                        <td className="py-2.5 px-3 text-end font-mono font-extrabold text-[var(--ink)]">
                           {formatRs(Math.abs(statement.openingBalance))}{' '}
-                          <span className="text-[10px] text-gray-500">
+                          <span className="text-[10px] text-[var(--mute)]">
                             {statement.openingBalance > 0
                               ? '(Dr)'
                               : statement.openingBalance < 0
@@ -975,7 +970,7 @@ export default function CustomerAccountReportModal({
                         <tr>
                           <td
                             colSpan={8}
-                            className="py-8 px-4 text-center text-gray-400 dark:text-zinc-500 italic"
+                            className="py-8 px-4 text-center text-[var(--mute)] italic"
                           >
                             {language === 'en'
                               ? 'No transactions recorded during the selected reporting period.'
@@ -988,28 +983,28 @@ export default function CustomerAccountReportModal({
                           return (
                             <tr
                               key={row.id}
-                              className="hover:bg-emerald-50/30 dark:hover:bg-zinc-800/40 transition-colors"
+                              className="hover:bg-[var(--bg2)]/60 transition-colors"
                             >
-                              <td className="py-3 px-3 text-center font-mono text-gray-400">
+                              <td className="py-3 px-3 text-center font-mono text-[var(--mute)]">
                                 {row.index}
                               </td>
                               <td className="py-3 px-3 whitespace-nowrap">
-                                <div className="font-bold text-gray-800 dark:text-zinc-200 font-mono">
+                                <div className="font-bold text-[var(--ink)] font-mono">
                                   {row.date}
                                 </div>
                                 {row.time !== '—' && (
-                                  <div className="text-[11px] text-gray-400 font-mono">
+                                  <div className="text-[11px] text-[var(--mute)] font-mono">
                                     {row.time}
                                   </div>
                                 )}
                               </td>
-                              <td className="py-3 px-3 font-mono text-[11px] text-gray-500 dark:text-zinc-400 whitespace-nowrap">
+                              <td className="py-3 px-3 font-mono text-[11px] text-[var(--mute)] whitespace-nowrap">
                                 {row.referenceNumber}
                               </td>
                               <td className="py-3 px-3 whitespace-nowrap">
                                 <span
                                   className={`inline-flex items-center gap-1 font-extrabold ${
-                                    isCredit ? 'text-receivable-maroon' : 'text-payable-green'
+                                    isCredit ? 'text-[#b91c1c] dark:text-[#f08a6b]' : 'text-[var(--good)]'
                                   }`}
                                 >
                                   {isCredit ? (
@@ -1028,24 +1023,24 @@ export default function CustomerAccountReportModal({
                                   </span>
                                 </span>
                               </td>
-                              <td className="py-3 px-3 text-gray-700 dark:text-zinc-300 max-w-xs break-words">
+                              <td className="py-3 px-3 text-[var(--ink)] max-w-xs break-words">
                                 {row.description}
                               </td>
-                              <td className="py-3 px-3 text-right font-mono font-extrabold text-receivable-maroon whitespace-nowrap">
+                              <td className="py-3 px-3 text-end font-mono font-extrabold text-[#b91c1c] dark:text-[#f08a6b] whitespace-nowrap">
                                 {row.paymentGiven > 0 ? formatRs(row.paymentGiven) : '—'}
                               </td>
-                              <td className="py-3 px-3 text-right font-mono font-extrabold text-payable-green whitespace-nowrap">
+                              <td className="py-3 px-3 text-end font-mono font-extrabold text-[var(--good)] whitespace-nowrap">
                                 {row.paymentReceived > 0 ? formatRs(row.paymentReceived) : '—'}
                               </td>
-                              <td className="py-3 px-3 text-right font-mono font-extrabold text-gray-900 dark:text-white whitespace-nowrap">
+                              <td className="py-3 px-3 text-end font-mono font-extrabold text-[var(--ink)] whitespace-nowrap">
                                 {formatRs(Math.abs(row.runningBalance))}{' '}
                                 <span
                                   className={`text-[10px] ${
                                     row.runningBalance > 0
-                                      ? 'text-receivable-maroon'
+                                      ? 'text-[#b91c1c] dark:text-[#f08a6b]'
                                       : row.runningBalance < 0
-                                      ? 'text-payable-green'
-                                      : 'text-gray-400'
+                                      ? 'text-[var(--good)]'
+                                      : 'text-[var(--mute)]'
                                   }`}
                                 >
                                   {row.runningBalance > 0
@@ -1061,27 +1056,27 @@ export default function CustomerAccountReportModal({
                       )}
                     </tbody>
                     <tfoot>
-                      <tr className="bg-gray-100 dark:bg-zinc-800/90 border-t-2 border-gray-300 dark:border-zinc-700 font-extrabold text-xs">
-                        <td colSpan={4} className="py-3.5 px-3 text-gray-900 dark:text-white uppercase">
+                      <tr className="bg-[var(--bg2)] border-t-2 border-[var(--line)] font-extrabold text-xs">
+                        <td colSpan={4} className="py-3.5 px-3 text-[var(--ink)] uppercase">
                           {language === 'en' ? 'Period Totals & Closing Balance' : 'میزان اور حتمی بیلنس'}
                         </td>
-                        <td className="py-3.5 px-3 text-gray-600 dark:text-zinc-300">
+                        <td className="py-3.5 px-3 text-[var(--mute)]">
                           {statement.rows.length}{' '}
                           {language === 'en' ? 'Transaction(s)' : 'لین دین'}
                         </td>
-                        <td className="py-3.5 px-3 text-right font-mono text-receivable-maroon whitespace-nowrap">
+                        <td className="py-3.5 px-3 text-end font-mono text-[#b91c1c] dark:text-[#f08a6b] whitespace-nowrap">
                           {formatRs(statement.totalCredit)}
                         </td>
-                        <td className="py-3.5 px-3 text-right font-mono text-payable-green whitespace-nowrap">
+                        <td className="py-3.5 px-3 text-end font-mono text-[var(--good)] whitespace-nowrap">
                           {formatRs(statement.totalDebit)}
                         </td>
                         <td
-                          className={`py-3.5 px-3 text-right font-mono whitespace-nowrap ${
+                          className={`py-3.5 px-3 text-end font-mono whitespace-nowrap ${
                             statement.balanceDirection === 'receivable'
-                              ? 'text-receivable-maroon'
+                              ? 'text-[#b91c1c] dark:text-[#f08a6b]'
                               : statement.balanceDirection === 'payable'
-                              ? 'text-payable-green'
-                              : 'text-gray-700 dark:text-zinc-200'
+                              ? 'text-[var(--good)]'
+                              : 'text-[var(--ink)]'
                           }`}
                         >
                           {formatRs(Math.abs(statement.closingBalance))}{' '}
@@ -1100,13 +1095,13 @@ export default function CustomerAccountReportModal({
               </div>
 
               {/* Professional End-of-Statement Summary Box */}
-              <div className="p-4 sm:p-5 rounded-2xl bg-emerald-50/60 dark:bg-zinc-950 border border-[#059669]/30 space-y-2">
-                <h5 className="text-xs sm:text-sm font-black uppercase tracking-wider text-[#064E3B] dark:text-[#10B981]">
+              <div className="p-4 sm:p-5 rounded-2xl bg-[var(--bg2)] border border-[var(--line)] space-y-2">
+                <h5 className="text-xs sm:text-sm font-black uppercase tracking-wider text-[var(--good)]">
                   {language === 'en'
                     ? 'Final Account Summary & Reconciliation'
                     : 'کھاتہ کا حتمی خلاصہ اور تصدیق'}
                 </h5>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-slate-700 dark:text-zinc-300">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-[var(--ink)]">
                   <div>
                     • <strong>{language === 'en' ? 'Opening Balance:' : 'ابتدائی بیلنس:'}</strong>{' '}
                     {formatBalanceWithStatus(statement.openingBalance)}
@@ -1118,7 +1113,7 @@ export default function CustomerAccountReportModal({
                         ? 'Total Credit / Payment Given:'
                         : 'کل ادھار / دیا گیا:'}
                     </strong>{' '}
-                    <span className="text-receivable-maroon font-extrabold">
+                    <span className="text-[#b91c1c] dark:text-[#f08a6b] font-extrabold">
                       {formatRs(statement.totalCredit)}
                     </span>
                   </div>
@@ -1129,7 +1124,7 @@ export default function CustomerAccountReportModal({
                         ? 'Total Debit / Payment Received:'
                         : 'کل وصولی:'}
                     </strong>{' '}
-                    <span className="text-payable-green font-extrabold">
+                    <span className="text-[var(--good)] font-extrabold">
                       {formatRs(statement.totalDebit)}
                     </span>
                   </div>
@@ -1141,9 +1136,9 @@ export default function CustomerAccountReportModal({
                     <span
                       className={`font-extrabold ${
                         statement.balanceDirection === 'receivable'
-                          ? 'text-receivable-maroon'
+                          ? 'text-[#b91c1c] dark:text-[#f08a6b]'
                           : statement.balanceDirection === 'payable'
-                          ? 'text-payable-green'
+                          ? 'text-[var(--good)]'
                           : ''
                       }`}
                     >
@@ -1151,7 +1146,7 @@ export default function CustomerAccountReportModal({
                     </span>
                   </div>
                 </div>
-                <p className="text-xs font-extrabold text-slate-900 dark:text-white pt-1 border-t border-emerald-200/60 dark:border-zinc-800">
+                <p className="text-xs font-extrabold text-[var(--ink)] pt-2 border-t border-[var(--line)]">
                   {statement.balanceSummarySentence}
                 </p>
               </div>

@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Mic, Square, Play, Pause, Trash2, Volume2, AlertCircle, X, Settings } from 'lucide-react';
-import { motion, AnimatePresence } from 'motion/react';
+import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import { Language } from '../translations';
 
 export interface ParsedVoiceDescription {
@@ -175,7 +175,7 @@ export function VoiceNoteMiniPlayer({
   return (
     <div
       onClick={(e) => e.stopPropagation()}
-      className="inline-flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-emerald-50/90 dark:bg-zinc-800/90 border border-[#059669]/30 dark:border-[#D4AF37]/30 text-xs max-w-full"
+      className="inline-flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-[var(--bg2)] border border-[var(--line)] text-xs max-w-full"
     >
       <button
         type="button"
@@ -189,28 +189,28 @@ export function VoiceNoteMiniPlayer({
             ? 'Play voice description'
             : 'ریکارڈ شدہ آواز سنیں'
         }
-        className="h-7 w-7 rounded-lg bg-meezan-btn text-white flex items-center justify-center shrink-0 shadow-2xs cursor-pointer hover:opacity-95 transition-opacity"
+        className="h-7 w-7 rounded-lg bg-[var(--gold)] text-[var(--gi)] flex items-center justify-center shrink-0 cursor-pointer hover:brightness-105 transition-all"
       >
         {isPlaying ? (
-          <Pause className="h-3.5 w-3.5 text-[#D4AF37]" />
+          <Pause className="h-3.5 w-3.5" />
         ) : (
-          <Play className="h-3.5 w-3.5 text-[#D4AF37] ml-0.5" />
+          <Play className="h-3.5 w-3.5 ms-0.5" />
         )}
       </button>
 
       <div className="flex flex-col min-w-[90px] sm:min-w-[110px] flex-1">
-        <div className="flex items-center justify-between gap-2 text-[10px] font-extrabold text-[#064E3B] dark:text-emerald-300">
+        <div className="flex items-center justify-between gap-2 text-[10px] font-extrabold text-[var(--good)]">
           <span className="inline-flex items-center gap-1">
-            <Volume2 className="h-3 w-3 text-[#059669] dark:text-[#D4AF37] shrink-0" />
+            <Volume2 className="h-3 w-3 text-[var(--good)] shrink-0" />
             <span>{language === 'en' ? 'Voice Note' : 'آواز نوٹ'}</span>
           </span>
-          <span className="font-mono tabular-nums text-slate-600 dark:text-zinc-300">
+          <span className="font-mono tabular-nums text-[var(--mute)]">
             {currentTimeLabel}
           </span>
         </div>
-        <div className="h-1.5 w-full rounded-full bg-emerald-200/70 dark:bg-zinc-700 overflow-hidden mt-1">
+        <div className="h-1.5 w-full rounded-full bg-[var(--line)] overflow-hidden mt-1">
           <div
-            className="h-full bg-[#059669] dark:bg-[#D4AF37] transition-all duration-150 rounded-full"
+            className="h-full bg-[var(--good)] transition-all duration-150 rounded-full"
             style={{ width: `${isPlaying ? Math.max(progress, 8) : progress}%` }}
           />
         </div>
@@ -227,7 +227,7 @@ export function VoiceNoteMiniPlayer({
             onRemove();
           }}
           title={language === 'en' ? 'Delete voice recording' : 'آواز حذف کریں'}
-          className="p-1 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors cursor-pointer shrink-0"
+          className="p-1 rounded-lg text-[var(--mute)] hover:text-[#b91c1c] dark:hover:text-[#f08a6b] hover:bg-[#b91c1c]/10 transition-colors cursor-pointer shrink-0"
         >
           <Trash2 className="h-3.5 w-3.5" />
         </button>
@@ -255,7 +255,7 @@ export function TransactionDescriptionView({
 
   if (!textNote && !audioDataUrl) {
     return (
-      <span className="text-slate-400 italic">
+      <span className="text-[var(--mute)] italic">
         {emptyLabel || (language === 'en' ? 'No note added' : 'کوئی تفصیل نہیں')}
       </span>
     );
@@ -318,6 +318,7 @@ export default function VoiceDescriptionField({
   label,
   placeholder
 }: VoiceDescriptionFieldProps) {
+  const shouldReduceMotion = useReducedMotion();
   const { textNote, audioDataUrl, durationLabel } = parseVoiceDescription(value);
   const [isRecording, setIsRecording] = useState(false);
   const [isRequestingPermission, setIsRequestingPermission] = useState(false);
@@ -660,7 +661,7 @@ export default function VoiceDescriptionField({
   return (
     <div className="space-y-2.5">
       <div className="flex items-center justify-between gap-2 flex-wrap">
-        <label className="block text-xs font-extrabold text-slate-700 dark:text-zinc-300 uppercase tracking-wider">
+        <label className="block text-xs font-extrabold text-[var(--ink)] uppercase tracking-wider">
           {label}
         </label>
 
@@ -668,14 +669,14 @@ export default function VoiceDescriptionField({
         {!isRecording ? (
           <motion.button
             type="button"
-            whileHover={{ scale: isRequestingPermission ? 1 : 1.02 }}
-            whileTap={{ scale: isRequestingPermission ? 1 : 0.97 }}
+            whileHover={shouldReduceMotion ? undefined : { scale: isRequestingPermission ? 1 : 1.02 }}
+            whileTap={shouldReduceMotion ? undefined : { scale: isRequestingPermission ? 1 : 0.97 }}
             onClick={handleMicButtonClick}
             disabled={isRequestingPermission}
             id="record-voice-desc-btn"
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-meezan-btn text-white text-xs font-extrabold shadow-2xs cursor-pointer disabled:opacity-60"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[var(--gold)] text-[var(--gi)] text-xs font-extrabold cursor-pointer disabled:opacity-60 hover:brightness-105 transition-all"
           >
-            <Mic className={`h-3.5 w-3.5 text-[#D4AF37] ${isRequestingPermission ? 'animate-pulse' : ''}`} />
+            <Mic className={`h-3.5 w-3.5 ${isRequestingPermission && !shouldReduceMotion ? 'animate-pulse' : ''}`} />
             <span>
               {isRequestingPermission
                 ? language === 'en'
@@ -694,10 +695,10 @@ export default function VoiceDescriptionField({
           <div className="flex items-center gap-1.5">
             <motion.button
               type="button"
-              whileTap={{ scale: 0.96 }}
+              whileTap={shouldReduceMotion ? undefined : { scale: 0.96 }}
               onClick={cancelVoiceRecording}
               id="cancel-voice-desc-btn"
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-slate-600 dark:text-zinc-300 hover:bg-slate-100 dark:hover:bg-zinc-700 text-xs font-extrabold cursor-pointer"
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-[var(--line)] bg-[var(--bg2)] text-[var(--ink)] hover:border-[var(--gold)] text-xs font-extrabold cursor-pointer"
             >
               <X className="h-3.5 w-3.5" />
               <span>{language === 'en' ? 'Cancel' : 'منسوخ'}</span>
@@ -705,10 +706,10 @@ export default function VoiceDescriptionField({
 
             <motion.button
               type="button"
-              whileTap={{ scale: 0.96 }}
+              whileTap={shouldReduceMotion ? undefined : { scale: 0.96 }}
               onClick={stopVoiceRecording}
               id="stop-voice-desc-btn"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-red-600 text-white text-xs font-extrabold shadow-sm ring-4 ring-red-500/20 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#b91c1c] text-white text-xs font-extrabold shadow-sm ring-4 ring-[#b91c1c]/20 cursor-pointer"
             >
               <Square className="h-3 w-3 fill-current" />
               <span>
@@ -725,37 +726,43 @@ export default function VoiceDescriptionField({
       <AnimatePresence>
         {isRecording && (
           <motion.div
-            initial={{ opacity: 0, y: -4 }}
+            initial={shouldReduceMotion ? false : { opacity: 0, y: -4 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -4 }}
-            className="p-3 rounded-xl bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900/60 flex items-center justify-between gap-3"
+            exit={shouldReduceMotion ? undefined : { opacity: 0, y: -4 }}
+            className="p-3 rounded-xl bg-[#b91c1c]/10 border border-[#b91c1c]/30 dark:border-[#f08a6b]/40 flex items-center justify-between gap-3"
           >
             <div className="flex items-center gap-2.5">
               <span className="relative flex h-3 w-3">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-500 opacity-75" />
-                <span className="relative inline-flex rounded-full h-3 w-3 bg-red-600" />
+                {!shouldReduceMotion && (
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#b91c1c] dark:bg-[#f08a6b] opacity-75" />
+                )}
+                <span className="relative inline-flex rounded-full h-3 w-3 bg-[#b91c1c] dark:bg-[#f08a6b]" />
               </span>
               <div className="flex items-end gap-0.5 h-4">
                 {[0, 1, 2, 3, 4].map((bar) => (
                   <motion.span
                     key={bar}
-                    animate={{ height: ['30%', '100%', '40%'] }}
-                    transition={{
-                      duration: 0.55,
-                      repeat: Infinity,
-                      delay: bar * 0.1
-                    }}
-                    className="w-1 bg-red-600 dark:bg-red-400 rounded-full inline-block"
+                    animate={shouldReduceMotion ? undefined : { height: ['30%', '100%', '40%'] }}
+                    transition={
+                      shouldReduceMotion
+                        ? undefined
+                        : {
+                            duration: 0.55,
+                            repeat: Infinity,
+                            delay: bar * 0.1
+                          }
+                    }
+                    className="w-1 bg-[#b91c1c] dark:bg-[#f08a6b] rounded-full inline-block h-3"
                   />
                 ))}
               </div>
-              <span className="text-xs font-extrabold text-red-700 dark:text-red-300">
+              <span className="text-xs font-extrabold text-[#b91c1c] dark:text-[#f08a6b]">
                 {language === 'en'
                   ? 'Recording voice description...'
                   : 'تفصیل کے لیے آواز ریکارڈ ہو رہی ہے...'}
               </span>
             </div>
-            <span className="text-xs font-mono font-extrabold text-red-700 dark:text-red-300 tabular-nums">
+            <span className="text-xs font-mono font-extrabold text-[#b91c1c] dark:text-[#f08a6b] tabular-nums">
               {formatSeconds(elapsedSeconds)}
             </span>
           </motion.div>
@@ -764,14 +771,14 @@ export default function VoiceDescriptionField({
 
       {/* Saved Voice Recording Player Preview */}
       {!isRecording && audioDataUrl && (
-        <div className="p-2.5 rounded-xl bg-emerald-50/60 dark:bg-zinc-900 border border-[#059669]/30 dark:border-[#D4AF37]/30 flex items-center justify-between gap-2">
+        <div className="p-2.5 rounded-xl bg-[var(--bg2)] border border-[var(--line)] flex items-center justify-between gap-2">
           <VoiceNoteMiniPlayer
             audioDataUrl={audioDataUrl}
             durationLabel={durationLabel}
             language={language}
             onRemove={handleRemoveVoice}
           />
-          <span className="text-[11px] font-bold text-[#059669] dark:text-[#D4AF37] pr-1">
+          <span className="text-[11px] font-bold text-[var(--good)] pe-1">
             {language === 'en' ? 'Saved as Description' : 'تفصیل میں محفوظ'}
           </span>
         </div>
@@ -792,38 +799,38 @@ export default function VoiceDescriptionField({
                 ? 'Type description or tap "Record Voice Description" above...'
                 : 'تفصیل لکھیں یا اوپر بٹن دبا کر آواز ریکارڈ کریں...')
         }
-        className="w-full px-3.5 py-2.5 min-h-[44px] text-sm rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#059669]"
+        className="w-full px-3.5 py-2.5 min-h-[44px] text-[16px] sm:text-sm rounded-xl border border-[var(--line)] bg-[var(--bg)] text-[var(--ink)] placeholder:text-[var(--mute)] focus:outline-none focus:ring-2 focus:ring-[var(--gold)]"
       />
 
       {/* Friendly Microphone Permission / Hardware Error Banner */}
       <AnimatePresence>
         {micError && (
           <motion.div
-            initial={{ opacity: 0, y: -4 }}
+            initial={shouldReduceMotion ? false : { opacity: 0, y: -4 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -4 }}
-            className="p-3 rounded-xl bg-amber-50/90 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/70 text-xs space-y-1.5"
+            exit={shouldReduceMotion ? undefined : { opacity: 0, y: -4 }}
+            className="p-3 rounded-xl bg-amber-500/10 border border-[var(--gold)]/40 text-xs space-y-1.5"
           >
             <div className="flex items-start justify-between gap-2">
-              <div className="flex items-center gap-1.5 font-extrabold text-amber-900 dark:text-amber-300">
-                <AlertCircle className="h-4 w-4 text-amber-600 dark:text-amber-400 shrink-0" />
+              <div className="flex items-center gap-1.5 font-extrabold text-[var(--gold)]">
+                <AlertCircle className="h-4 w-4 text-[var(--gold)] shrink-0" />
                 <span>{micError.title}</span>
               </div>
               <button
                 type="button"
                 onClick={() => setMicError(null)}
-                className="text-amber-600 dark:text-amber-400 hover:text-amber-900 dark:hover:text-amber-200 p-0.5 rounded cursor-pointer"
+                className="text-[var(--mute)] hover:text-[var(--ink)] p-0.5 rounded cursor-pointer"
                 title={language === 'en' ? 'Dismiss' : 'بند کریں'}
               >
                 <X className="h-3.5 w-3.5" />
               </button>
             </div>
-            <p className="text-amber-800 dark:text-amber-200/90 font-medium leading-relaxed">
+            <p className="text-[var(--ink)] font-medium leading-relaxed">
               {micError.message}
             </p>
             {micError.settingsHint && (
-              <div className="flex items-start gap-1.5 pt-1 text-[11px] font-bold text-slate-700 dark:text-zinc-300 bg-white/80 dark:bg-zinc-900/70 p-2 rounded-lg border border-amber-200/60 dark:border-amber-900/50">
-                <Settings className="h-3.5 w-3.5 text-[#059669] shrink-0 mt-0.5" />
+              <div className="flex items-start gap-1.5 pt-1 text-[11px] font-bold text-[var(--ink)] bg-[var(--card)] p-2 rounded-lg border border-[var(--line)]">
+                <Settings className="h-3.5 w-3.5 text-[var(--good)] shrink-0 mt-0.5" />
                 <span>{micError.settingsHint}</span>
               </div>
             )}
