@@ -27,7 +27,8 @@ import {
   BarChart3,
   LayoutGrid,
   UsersRound,
-  ChevronDown
+  ChevronDown,
+  Menu
 } from 'lucide-react';
 import { User, Customer, Supplier, Transaction, StockItem, Invoice } from '../types';
 import { Language } from '../translations';
@@ -102,6 +103,7 @@ export default function TopNavBar({
   const [isNotifOpen, setIsNotifOpen] = useState(false);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [isMobileMoreOpen, setIsMobileMoreOpen] = useState(false);
+  const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
   const isStaffActive = activeTab.startsWith('staff-');
   const [isStaffMenuOpen, setIsStaffMenuOpen] = useState<boolean>(isStaffActive);
 
@@ -136,12 +138,14 @@ export default function TopNavBar({
         setIsNotifOpen(false);
         setIsProfileOpen(false);
         setIsMobileMoreOpen(false);
+        setIsMobileSidebarOpen(false);
       }
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         setIsNotifOpen(false);
         setIsProfileOpen(false);
         setIsMobileMoreOpen(false);
+        setIsMobileSidebarOpen(false);
         setIsSearchOpen((prev) => !prev);
       }
     };
@@ -499,9 +503,140 @@ export default function TopNavBar({
   const navigateAndClose = (tab: AppTab) => {
     onNavigateTab(tab);
     setIsMobileMoreOpen(false);
+    setIsMobileSidebarOpen(false);
     setIsNotifOpen(false);
     setIsProfileOpen(false);
   };
+
+  const renderSidebarContent = () => (
+    <div className="flex-1 overflow-y-auto px-3 py-4 space-y-5">
+      {sidebarSections.map((section) => (
+        <div key={section.heading}>
+          <div className="px-3 mb-2 text-[11px] font-semibold uppercase tracking-[0.09em] text-[var(--mute)]">
+            {section.heading}
+          </div>
+          <div className="space-y-1">
+            {section.items.map((item) => {
+              const Icon = item.icon;
+              const itemId = item.id;
+              if (itemId === 'staff-management') {
+                return (
+                  <div key={itemId}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (!isStaffMenuOpen && !isStaffActive) {
+                          onNavigateTab('staff-overview');
+                        }
+                        setIsStaffMenuOpen((prev) => !prev);
+                      }}
+                      aria-expanded={isStaffMenuOpen}
+                      aria-current={isStaffActive ? 'page' : undefined}
+                      className={`w-full flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-[11px] text-[14.5px] font-medium transition-colors cursor-pointer ${
+                        isStaffActive && !isStaffMenuOpen
+                          ? 'bg-[var(--card)] text-[var(--gold)] border border-[var(--line)] font-semibold shadow-2xs'
+                          : isStaffActive
+                          ? 'text-[var(--ink)] hover:bg-[var(--card)]/60 border border-transparent font-semibold'
+                          : 'text-[var(--mute)] hover:text-[var(--ink)] hover:bg-[var(--card)]/60 border border-transparent'
+                      }`}
+                    >
+                      <span className="flex items-center gap-2.5 min-w-0">
+                        <Icon
+                          className={`h-[18px] w-[18px] shrink-0 ${
+                            isStaffActive ? 'text-[var(--gold)]' : 'text-[var(--mute)]'
+                          }`}
+                        />
+                        <span className="truncate">{item.label}</span>
+                      </span>
+                      <ChevronDown
+                        className={`h-4 w-4 shrink-0 transition-transform duration-200 ${
+                          isStaffMenuOpen ? 'rotate-180' : ''
+                        } ${isStaffActive ? 'text-[var(--gold)]' : 'text-[var(--mute)]'}`}
+                      />
+                    </button>
+
+                    {isStaffMenuOpen && (
+                      <div className="mt-1 ms-4 ps-2.5 border-s border-[var(--line)] space-y-1">
+                        {staffSubmenuItems.map((sub) => {
+                          const isSubSelected = activeTab === sub.id;
+                          return (
+                            <button
+                              key={sub.id}
+                              type="button"
+                              onClick={() => navigateAndClose(sub.id)}
+                              aria-current={isSubSelected ? 'page' : undefined}
+                              className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-[10px] text-[13.5px] font-medium transition-colors cursor-pointer text-start ${
+                                isSubSelected
+                                  ? 'bg-[var(--card)] text-[var(--gold)] border border-[var(--line)] font-semibold shadow-2xs'
+                                  : 'text-[var(--mute)] hover:text-[var(--ink)] hover:bg-[var(--card)]/60 border border-transparent'
+                              }`}
+                            >
+                              <span className="truncate">{sub.label}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                );
+              }
+
+              const isSelected = activeTab === itemId;
+              return (
+                <button
+                  key={itemId}
+                  type="button"
+                  onClick={() => navigateAndClose(itemId)}
+                  aria-current={isSelected ? 'page' : undefined}
+                  className={`w-full flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-[11px] text-[14.5px] font-medium transition-colors cursor-pointer ${
+                    isSelected
+                      ? 'bg-[var(--card)] text-[var(--gold)] border border-[var(--line)] font-semibold shadow-2xs'
+                      : 'text-[var(--mute)] hover:text-[var(--ink)] hover:bg-[var(--card)]/60 border border-transparent'
+                  }`}
+                >
+                  <span className="flex items-center gap-2.5 min-w-0">
+                    <Icon
+                      className={`h-[18px] w-[18px] shrink-0 ${
+                        isSelected ? 'text-[var(--gold)]' : 'text-[var(--mute)]'
+                      }`}
+                    />
+                    <span className="truncate">{item.label}</span>
+                  </span>
+                  {typeof item.badge === 'number' && item.badge > 0 && (
+                    <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-[var(--gold)]/15 text-[var(--gold)] tabular-nums">
+                      {item.badge}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      ))}
+
+      {user.role === 'Owner' && (
+        <div>
+          <div className="px-3 mb-2 text-[11px] font-semibold uppercase tracking-[0.09em] text-[var(--mute)]">
+            {language === 'en' ? 'Safety' : 'بیک اپ'}
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              setIsMobileSidebarOpen(false);
+              onOpenModal('backups');
+            }}
+            className="w-full flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-[11px] text-[14.5px] font-medium text-[var(--mute)] hover:text-[var(--ink)] hover:bg-[var(--card)]/60 border border-transparent transition-colors cursor-pointer"
+          >
+            <span className="flex items-center gap-2.5 min-w-0">
+              <Database className="h-[18px] w-[18px] shrink-0" />
+              <span className="truncate">{language === 'en' ? 'Backup Hub' : 'بیک اپ ہب'}</span>
+            </span>
+            {isDriveConnected && <Cloud className="h-3.5 w-3.5 text-[var(--good)] shrink-0" />}
+          </button>
+        </div>
+      )}
+    </div>
+  );
 
   return (
     <>
@@ -531,130 +666,7 @@ export default function TopNavBar({
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto px-3 py-4 space-y-5">
-          {sidebarSections.map((section) => (
-            <div key={section.heading}>
-              <div className="px-3 mb-2 text-[11px] font-semibold uppercase tracking-[0.09em] text-[var(--mute)]">
-                {section.heading}
-              </div>
-              <div className="space-y-1">
-                {section.items.map((item) => {
-                  const Icon = item.icon;
-                  const itemId = item.id;
-                  if (itemId === 'staff-management') {
-                    return (
-                      <div key={itemId}>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            if (!isStaffMenuOpen && !isStaffActive) {
-                              navigateAndClose('staff-overview');
-                            }
-                            setIsStaffMenuOpen((prev) => !prev);
-                          }}
-                          aria-expanded={isStaffMenuOpen}
-                          aria-current={isStaffActive ? 'page' : undefined}
-                          className={`w-full flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-[11px] text-[14.5px] font-medium transition-colors cursor-pointer ${
-                            isStaffActive && !isStaffMenuOpen
-                              ? 'bg-[var(--card)] text-[var(--gold)] border border-[var(--line)] font-semibold shadow-2xs'
-                              : isStaffActive
-                              ? 'text-[var(--ink)] hover:bg-[var(--card)]/60 border border-transparent font-semibold'
-                              : 'text-[var(--mute)] hover:text-[var(--ink)] hover:bg-[var(--card)]/60 border border-transparent'
-                          }`}
-                        >
-                          <span className="flex items-center gap-2.5 min-w-0">
-                            <Icon
-                              className={`h-[18px] w-[18px] shrink-0 ${
-                                isStaffActive ? 'text-[var(--gold)]' : 'text-[var(--mute)]'
-                              }`}
-                            />
-                            <span className="truncate">{item.label}</span>
-                          </span>
-                          <ChevronDown
-                            className={`h-4 w-4 shrink-0 transition-transform duration-200 ${
-                              isStaffMenuOpen ? 'rotate-180' : ''
-                            } ${isStaffActive ? 'text-[var(--gold)]' : 'text-[var(--mute)]'}`}
-                          />
-                        </button>
-
-                        {isStaffMenuOpen && (
-                          <div className="mt-1 ms-4 ps-2.5 border-s border-[var(--line)] space-y-1">
-                            {staffSubmenuItems.map((sub) => {
-                              const isSubSelected = activeTab === sub.id;
-                              return (
-                                <button
-                                  key={sub.id}
-                                  type="button"
-                                  onClick={() => navigateAndClose(sub.id)}
-                                  aria-current={isSubSelected ? 'page' : undefined}
-                                  className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-[10px] text-[13.5px] font-medium transition-colors cursor-pointer text-start ${
-                                    isSubSelected
-                                      ? 'bg-[var(--card)] text-[var(--gold)] border border-[var(--line)] font-semibold shadow-2xs'
-                                      : 'text-[var(--mute)] hover:text-[var(--ink)] hover:bg-[var(--card)]/60 border border-transparent'
-                                  }`}
-                                >
-                                  <span className="truncate">{sub.label}</span>
-                                </button>
-                              );
-                            })}
-                          </div>
-                        )}
-                      </div>
-                    );
-                  }
-
-                  const isSelected = activeTab === itemId;
-                  return (
-                    <button
-                      key={itemId}
-                      type="button"
-                      onClick={() => navigateAndClose(itemId)}
-                      aria-current={isSelected ? 'page' : undefined}
-                      className={`w-full flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-[11px] text-[14.5px] font-medium transition-colors cursor-pointer ${
-                        isSelected
-                          ? 'bg-[var(--card)] text-[var(--gold)] border border-[var(--line)] font-semibold shadow-2xs'
-                          : 'text-[var(--mute)] hover:text-[var(--ink)] hover:bg-[var(--card)]/60 border border-transparent'
-                      }`}
-                    >
-                      <span className="flex items-center gap-2.5 min-w-0">
-                        <Icon
-                          className={`h-[18px] w-[18px] shrink-0 ${
-                            isSelected ? 'text-[var(--gold)]' : 'text-[var(--mute)]'
-                          }`}
-                        />
-                        <span className="truncate">{item.label}</span>
-                      </span>
-                      {typeof item.badge === 'number' && item.badge > 0 && (
-                        <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-[var(--gold)]/15 text-[var(--gold)] tabular-nums">
-                          {item.badge}
-                        </span>
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          ))}
-
-          {user.role === 'Owner' && (
-            <div>
-              <div className="px-3 mb-2 text-[11px] font-semibold uppercase tracking-[0.09em] text-[var(--mute)]">
-                {language === 'en' ? 'Safety' : 'بیک اپ'}
-              </div>
-              <button
-                type="button"
-                onClick={() => onOpenModal('backups')}
-                className="w-full flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-[11px] text-[14.5px] font-medium text-[var(--mute)] hover:text-[var(--ink)] hover:bg-[var(--card)]/60 border border-transparent transition-colors cursor-pointer"
-              >
-                <span className="flex items-center gap-2.5 min-w-0">
-                  <Database className="h-[18px] w-[18px] shrink-0" />
-                  <span className="truncate">{language === 'en' ? 'Backup Hub' : 'بیک اپ ہب'}</span>
-                </span>
-                {isDriveConnected && <Cloud className="h-3.5 w-3.5 text-[var(--good)] shrink-0" />}
-              </button>
-            </div>
-          )}
-        </div>
+        {renderSidebarContent()}
 
         <div className="p-3 border-t border-[var(--line)] shrink-0">
           <div className="flex items-center gap-2.5 px-2.5 py-2 rounded-[12px] bg-[var(--card)] border border-[var(--line)]">
@@ -681,6 +693,22 @@ export default function TopNavBar({
       <header className="sticky top-[env(safe-area-inset-top,0px)] z-30 lg:ps-[252px] bg-[var(--bg)]/90 backdrop-blur-md border-b border-[var(--line)] text-[var(--ink)]">
         <div className="max-w-[1200px] mx-auto h-[68px] px-4 sm:px-6 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
+            <button
+              type="button"
+              onClick={() => {
+                setIsMobileSidebarOpen(true);
+                setIsNotifOpen(false);
+                setIsProfileOpen(false);
+                setIsSearchOpen(false);
+                setIsMobileMoreOpen(false);
+              }}
+              aria-label={language === 'en' ? 'Open sidebar menu' : 'مینیو کھولیں'}
+              aria-expanded={isMobileSidebarOpen}
+              className="lg:hidden w-9 h-9 rounded-[10px] border border-[var(--line)] bg-[var(--card)] flex items-center justify-center text-[var(--ink)] hover:border-[var(--gold)] cursor-pointer shrink-0 transition-colors"
+            >
+              <Menu className="h-[18px] w-[18px]" />
+            </button>
+
             {selectedCustomerId !== null && (
               <button
                 type="button"
@@ -698,7 +726,7 @@ export default function TopNavBar({
                 onSelectCustomer(null);
                 navigateAndClose('dashboard');
               }}
-              className="lg:hidden flex items-center gap-2 font-extrabold text-[17px] font-[var(--head)] text-[var(--ink)] cursor-pointer truncate"
+              className="lg:hidden flex items-center gap-2 font-extrabold text-[17px] font-[var(--head)] text-[var(--ink)] cursor-pointer min-w-0 truncate"
             >
               <MeezanFlowLogo size="sm" />
               <span className="truncate">{BRAND.name}</span>
@@ -1030,6 +1058,74 @@ export default function TopNavBar({
           </div>
         )}
       </header>
+
+      {/* 2B. MOBILE / TABLET SLIDE-OUT SIDEBAR DRAWER */}
+      {isMobileSidebarOpen && (
+        <div
+          className="lg:hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex"
+          onClick={() => setIsMobileSidebarOpen(false)}
+        >
+          <aside
+            aria-label={language === 'en' ? 'Mobile sidebar navigation' : 'موبائل سائیڈ بار نیویگیشن'}
+            className="w-[272px] max-w-[85vw] h-full flex flex-col bg-[var(--bg2)] border-e border-[var(--line)] text-[var(--ink)] shadow-2xl select-none"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="h-[68px] px-4 flex items-center justify-between gap-2.5 border-b border-[var(--line)] shrink-0">
+              <button
+                type="button"
+                onClick={() => {
+                  onSelectCustomer(null);
+                  navigateAndClose('dashboard');
+                }}
+                className="flex items-center gap-2.5 text-start cursor-pointer min-w-0 flex-1"
+              >
+                <MeezanFlowLogo size="md" />
+                <div className="min-w-0">
+                  <div className="font-[var(--head)] font-extrabold text-[17.5px] leading-tight text-[var(--ink)] truncate">
+                    {BRAND.name}
+                  </div>
+                  <div className="text-[11.5px] text-[var(--mute)] truncate">
+                    {user.businessName || BRAND.defaultBusinessName}
+                  </div>
+                </div>
+              </button>
+              <button
+                type="button"
+                onClick={() => setIsMobileSidebarOpen(false)}
+                aria-label={language === 'en' ? 'Close sidebar' : 'بند کریں'}
+                className="p-2 rounded-[10px] text-[var(--mute)] hover:text-[var(--ink)] hover:bg-[var(--card)] cursor-pointer shrink-0"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            {renderSidebarContent()}
+
+            <div className="p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] border-t border-[var(--line)] shrink-0">
+              <div className="flex items-center gap-2.5 px-2.5 py-2 rounded-[12px] bg-[var(--card)] border border-[var(--line)]">
+                <div className="h-9 w-9 rounded-[9px] bg-[var(--bg2)] border border-[var(--line)] flex items-center justify-center text-xs font-bold text-[var(--gold)] shrink-0">
+                  {userInitials}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="text-[13.5px] font-semibold text-[var(--ink)] truncate">{user.name}</div>
+                  <div className="text-[11.5px] text-[var(--mute)] truncate">{user.role}</div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsMobileSidebarOpen(false);
+                    onLogout();
+                  }}
+                  title={language === 'en' ? 'Sign out' : t.logout}
+                  className="p-1.5 rounded-lg text-[var(--mute)] hover:text-[#b91c1c] dark:hover:text-[#f08a6b] hover:bg-[var(--bg2)] cursor-pointer shrink-0"
+                >
+                  <LogOut className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
+          </aside>
+        </div>
+      )}
 
       {/* 3. MOBILE / TABLET MORE MODULES SHEET */}
       {isMobileMoreOpen && (
